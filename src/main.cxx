@@ -1,64 +1,14 @@
 /// @author Alex Ruffini
 /// @author Alex Hiatt
-
 #include <cstdio>
-#include <cmath>
-#include <cstdlib>
-#include <cstring>
-
 #include <vector>
 
-#include <glad/glad.h>
-#include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
 
-#include <common/int.h>
-
+#include "window_bootstrap.hxx"
 #include "sw_framebuffer.hxx"
 #include "assets.hxx"
 #include "simple_render.hxx"
-
-// GLFW only provides a callback for this, and the only way to communicate the
-// new size back to the main program is via global variables. We use an atomic
-// value in case the callback is triggered by another thread.
-int gl_width = 1920;
-int gl_height = 1080;
-void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
-    gl_width = width;
-    gl_height = height;
-    glViewport(0, 0, width, height);
-}
-
-/**
- * Starts GLFW & OpenGL, creates a new window
- * @return Window pointer
- */
-GLFWwindow* startUp(int width, int height) {
-    if(!glfwInit()) {
-        printf("Failed to initialize GLFW3\n");
-        return NULL;
-    }
-    // We want an OpenGL 3.3 Core context
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-
-    // Create a window
-    GLFWwindow* window = glfwCreateWindow(width, height, "Walrus", NULL, NULL);
-    if(window == NULL) {
-        printf("Window or OpenGL context creation failed\n");
-        return NULL;
-    }
-
-    // Load OpenGL context
-    glfwMakeContextCurrent(window);
-    gladLoadGLLoader((GLADloadproc) glfwGetProcAddress);
-    glViewport(0, 0, width, height);
-    glfwSwapInterval(1); // Enable VSync
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-
-    return window;
-}
 
 glm::vec3 positions[] = {
     glm::vec3(0.3, 0.3, 0),
@@ -88,10 +38,6 @@ int main() {
         printf("Setup failed\n");
         return 1;
     }
-    const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
-    gl_width = mode->width;
-    gl_height = mode->height;
-    glViewport(0, 0, gl_width, gl_height);
 
     // This scope forces the software framebuffer to be destroyed before GLFW
     // terminates & destroys the OpenGL context, so the resources can be
