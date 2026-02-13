@@ -10,8 +10,13 @@
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
+#include <glm/glm.hpp>
+
+#include <common/int.h>
 
 #include "sw_framebuffer.hpp"
+#include "assets.hxx"
+#include "simple_render.hxx"
 
 // GLFW only provides a callback for this, and the only way to communicate the
 // new size back to the main program is via global variables. We use an atomic
@@ -55,6 +60,23 @@ GLFWwindow* startUp(int width, int height) {
     return window;
 }
 
+glm::vec3 positions[] = {
+    glm::vec3(0.3, 0.3, 0),
+    glm::vec3(0.2, 0.2, 0),
+    glm::vec3(0.5, 0.2, 0),
+};
+
+u16 indices[] = {
+    0, 1, 2,
+};
+
+parsed_obj obj = {
+    .vert_count = ARRAY_SIZE(positions),
+    .idx_count = ARRAY_SIZE(indices),
+    .indices = indices,
+    .positions = positions,
+};
+
 int main() {
     // Dimensions for the software renderer (might vary from window size)
     const int sw_width = gl_width;
@@ -87,7 +109,11 @@ int main() {
 
             frame_num++;
             // Copy new software-rendered frame to GPU to be rendered
-            memset(framebuffer.data(), frame_num % 100, framebuffer.size());
+            framebuffer_t fb_temp = {
+                .data = (u8*)(framebuffer.data()), .width = u16(sw_width), .height = u16(sw_height),
+            };
+            render(fb_temp, obj);
+
             // Framebuffer blit needs viewport size to scale to window correctly
             fb.blit_and_display(framebuffer.data(), gl_width, gl_height);
 

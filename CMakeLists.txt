@@ -10,10 +10,12 @@ add_subdirectory(lib/glm)
 add_subdirectory(lib/bobtail)
 
 add_executable(Walrus
-    "src/main.cpp"
-    "src/sw_framebuffer.cpp"
-    "lib/glad/src/glad.c"
-)
+    src/main.cpp
+    src/sw_framebuffer.cpp
+    src/simple_render.cxx
+    src/assets.cxx
 
+    lib/glad/src/glad.c
+)
 
 target_link_libraries(Walrus PRIVATE glm glfw bobtail)
