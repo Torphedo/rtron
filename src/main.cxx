@@ -14,7 +14,7 @@
 
 #include <common/int.h>
 
-#include "sw_framebuffer.hpp"
+#include "sw_framebuffer.hxx"
 #include "assets.hxx"
 #include "simple_render.hxx"
 

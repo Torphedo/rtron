@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <glad/glad.h>
 
-#include "sw_framebuffer.hpp"
+#include "sw_framebuffer.hxx"
 
 sw_framebuffer::sw_framebuffer(const char* data, unsigned int width, unsigned int height) {
     // Setup as a texture for OpenGL

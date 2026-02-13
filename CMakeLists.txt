@@ -10,8 +10,8 @@ add_subdirectory(lib/glm)
 add_subdirectory(lib/bobtail)
 
 add_executable(Walrus
-    src/main.cpp
-    src/sw_framebuffer.cpp
+    src/main.cxx
+    src/sw_framebuffer.cxx
     src/simple_render.cxx
     src/assets.cxx
 
