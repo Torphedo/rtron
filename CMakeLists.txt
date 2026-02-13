@@ -7,7 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE INTERNAL "")
 include_directories("lib/glfw/include" "lib/glm" "lib/glad/include")
 add_subdirectory(lib/glfw)
 add_subdirectory(lib/glm)
-
+add_subdirectory(lib/bobtail)
 
 add_executable(Walrus
     "src/main.cpp"
@@ -15,5 +15,5 @@ add_executable(Walrus
     "lib/glad/src/glad.c"
 )
 
-target_link_libraries(Walrus PRIVATE glm glfw)
 
+target_link_libraries(Walrus PRIVATE glm glfw bobtail)
