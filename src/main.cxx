@@ -98,7 +98,7 @@ int main() {
     // deleted correctly.
     {
         // Allocate framebuffer & set up for blitting
-        std::vector<char> framebuffer(sw_width * sw_height * 4);
+        std::vector<u8> framebuffer(sw_width * sw_height * 4);
         sw_framebuffer fb = sw_framebuffer(framebuffer.data(), sw_width, sw_height);
 
         unsigned int frame_num = 0;
@@ -109,13 +109,10 @@ int main() {
 
             frame_num++;
             // Copy new software-rendered frame to GPU to be rendered
-            framebuffer_t fb_temp = {
-                .data = (u8*)(framebuffer.data()), .width = u16(sw_width), .height = u16(sw_height),
-            };
-            render(fb_temp, obj);
+            render(fb, obj);
 
             // Framebuffer blit needs viewport size to scale to window correctly
-            fb.blit_and_display(framebuffer.data(), gl_width, gl_height);
+            fb.blit_and_display(gl_width, gl_height);
 
             glfwSwapBuffers(window);
             glfwPollEvents();

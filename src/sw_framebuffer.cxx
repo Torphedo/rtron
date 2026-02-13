@@ -4,7 +4,9 @@
 
 #include "sw_framebuffer.hxx"
 
-sw_framebuffer::sw_framebuffer(const char* data, unsigned int width, unsigned int height) {
+sw_framebuffer::sw_framebuffer(u8* data, int width, int height)
+    : data(data), width(width), height(height)
+{
     // Setup as a texture for OpenGL
     unsigned int texture_id = 0;
     glGenTextures(1, &texture_id);
@@ -44,7 +46,7 @@ sw_framebuffer::~sw_framebuffer() {
     glDeleteTextures(1, &this->texture_id);
 }
 
-void sw_framebuffer::blit_and_display(char* data, unsigned int window_width, unsigned int window_height) {
+void sw_framebuffer::blit_and_display(unsigned int window_width, unsigned int window_height) {
     // To be safe, we set all the relevant OpenGL objects active every time.
     // This probably has a very slight (imperceptible) performance impact.
     glBindTexture(GL_TEXTURE_2D, texture_id);

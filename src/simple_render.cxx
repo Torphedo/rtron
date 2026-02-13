@@ -1,15 +1,15 @@
 #include "simple_render.hxx"
 #include "util.hxx"
 
-void framebuffer_t::set_pixel(glm::ivec2 pos, glm::ivec4 color) noexcept {
-    u8* pixel = data + 4 * (pos.x + (pos.y * width));
+void set_pixel(sw_framebuffer& fb, glm::ivec2 pos, glm::ivec4 color) noexcept {
+    u8* pixel = fb.data + 4 * (pos.x + (pos.y * fb.width));
     pixel[0] = color.r;
     pixel[1] = color.g;
     pixel[2] = color.b;
     pixel[3] = color.a;
 }
 
-void render_triangle(framebuffer_t fb, glm::vec3 v0, glm::vec3 v1, glm::vec3 v2) {
+void render_triangle(sw_framebuffer& fb, glm::vec3 v0, glm::vec3 v1, glm::vec3 v2) {
     const glm::vec3 dim = glm::vec3(fb.width, fb.height, 1.0f);
     v0 *= dim;
     v1 *= dim;
@@ -26,12 +26,12 @@ void render_triangle(framebuffer_t fb, glm::vec3 v0, glm::vec3 v1, glm::vec3 v2)
             }
 
             const glm::vec4 color = glm::ivec4(0xFF, 0, 0, 0xFF);
-            fb.set_pixel(glm::ivec2(x, y), color);
+            set_pixel(fb, glm::ivec2(x, y), color);
         }
     }
 }
 
-void render(framebuffer_t fb, parsed_obj obj) {
+void render(sw_framebuffer& fb, parsed_obj obj) {
     for (auto i = 0; i < MAX(0, obj.idx_count - 2); i += 3) {
         u16* indices = &obj.indices[i];
 
