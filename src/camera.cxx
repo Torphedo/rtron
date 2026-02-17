@@ -1,4 +1,3 @@
-#include <glm/ext/quaternion_common.hpp>
 #include <glm/ext/quaternion_trigonometric.hpp>
 
 #include "action/action.hxx"
