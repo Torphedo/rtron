@@ -12,4 +12,7 @@ typedef struct {
     glm::vec2* texcoords;
 }parsed_obj;
 
+/// Load a model from an OBJ file
+/// @param text Loaded OBJ text data
+/// @return The loaded model
 parsed_obj obj_load(const char* text);
