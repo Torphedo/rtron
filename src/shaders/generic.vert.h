@@ -14,8 +14,6 @@ out vec3 normal;
 void main() {
     gl_Position = pvm * vec4(a_pos, 1.0);
 
-    // We map the large integer value into the [0, 1] range for texture lookups
-    texcoord = a_texcoord / uv_divisor;
     lightmap_uv = a_lightmap_uv / uv_divisor;
     normal = a_normal / uv_divisor;
 }

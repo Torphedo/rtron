@@ -168,8 +168,6 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         glm::mat4 pvm = cam_xform * xform;
 
         glUniformMatrix4fv(ctx.uniform_pvm, 1, GL_FALSE, (float*)&pvm);
-        const u32 divisor = gl_vertbuf.uv_divisor;
-        glUniform1ui(ctx.uniform_uv_divisor, divisor);
 
         glUniformMatrix4fv(ctx.uniform_skin_xforms, instance.skin_pose.size(), GL_FALSE, (float*)instance.skin_pose.data());
 

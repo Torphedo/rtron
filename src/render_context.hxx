@@ -43,9 +43,6 @@ struct render_context {
     // Projection-view-model transform matrix
     gl_obj uniform_pvm = 0;
 
-    // A value to divide the UVs by before using them
-    gl_obj uniform_uv_divisor = 0;
-
     // Camera view direction vector
     gl_obj uniform_cam_dir = 0;
 

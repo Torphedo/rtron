@@ -35,9 +35,6 @@ struct vertex_buffer {
     gl_obj vbo = 0;
     gl_obj vao = 0;
 
-    // Texture coordinates are divided by this value in the shader before use
-    u32 uv_divisor = 1;
-
     // Whether to render this mesh
     bool active = true;
     bool wireframe = false;
