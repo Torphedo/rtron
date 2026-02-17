@@ -15,6 +15,7 @@ add_executable(rtron
     src/main.cxx
     src/assets.cxx
 
+    src/camera.cxx
     src/action/action.cxx
     src/action/input.cxx
 
