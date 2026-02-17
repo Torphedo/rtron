@@ -10,6 +10,7 @@ uniform sampler2D normal_texture;
 uniform sampler2D lightmap_texture;
 
 void main() {
-    fragment_rgba = vec4(texcoord, 0.0, 1.0);
+    // fragment_rgba = vec4(texcoord, 0.0, 1.0);
+    fragment_rgba = vec4(1.0, 1.0, 1.0, 1.0);
 }
 )";

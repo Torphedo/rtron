@@ -15,6 +15,7 @@
 #include "shaders/skinning.vert.h"
 #include "shaders/diffuse.frag.h"
 #include "shaders/show_uv.frag.h"
+using namespace action;
 
 void render_context::init(GLFWwindow* window) noexcept {
     // Have the viewport render in full resolution, it'll be downscale when
@@ -41,7 +42,7 @@ void render_context::init(GLFWwindow* window) noexcept {
         return;
     }
 
-    set_shader(diffuse_shader);
+    set_shader(uv_shader);
 
     if (wireframe) {
         glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
@@ -89,31 +90,26 @@ void render_context::update(GLFWwindow* window) noexcept {
 
     glm::vec2 mouse_pos = action::input.cursor;
 
-    if (action::rising_edge(action::MOUSE_LEFT)) {
-        if (true /* ImGui::IsItemHovered() */) {
+    // Allow infinite cursor movement when clicking to pan the camera
+    if (action::input.mouse[MOUSE_LEFT]) {
+        if (!cursor_lock) {
             glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
             // Get non-accelerated input if possible
             if (glfwRawMouseMotionSupported()) {
                 glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
             }
-            cursor_lock = true;
         }
+        cursor_lock = true;
     }
-    if (action::falling_edge(action::MOUSE_LEFT)) {
-        // ImGui::GetIO().WantCaptureMouse = true;
-        // ImGui::GetIO().WantCaptureKeyboard = true;
+    else if (cursor_lock) {
+        // Disable when left click is released
         glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
         glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, GLFW_FALSE);
         cursor_lock = false;
     }
 
-    if (cursor_lock) {
-        // ImGui::GetIO().WantCaptureMouse = false;
-        // ImGui::GetIO().WantCaptureKeyboard = false;
-
-        cam.update(delta_time);
-    }
+    cam.update(delta_time);
 
     // TODO: Requires ImGui
 #if 0

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(Walrus)
+project(rtron)
 
 set(CMAKE_CXX_STANDARD 17)
 # Emit a compile_commands.json for use with clangd in LSPs
