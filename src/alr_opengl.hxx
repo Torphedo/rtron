@@ -19,10 +19,12 @@ struct index_buffer {
     gl_obj obj = 0;
     bool active = true; // Whether to render this index buffer
     u32 vertbuf_idx = 0;
+    const void* indices = nullptr;
     u32 num_indices = 0;
     u16 joint_idx = 0;
 
     index_buffer() = default;
+    index_buffer(const void* indices, u32 buf_size);
 };
 
 // Static vertex buffer wrapper
@@ -51,7 +53,7 @@ struct vertex_buffer {
     ///
     /// @param buf The vertex buffer to upload
     /// @param size The size of the vertex buffer
-    bool upload_vertex_buf(const u8* buf, u32 size) noexcept;
+    bool upload_vertex_buf(const void* buf, u32 size) noexcept;
 
     /// @brief Upload the new vertex format settings to the GPU
     ///

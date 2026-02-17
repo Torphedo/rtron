@@ -39,6 +39,14 @@ void edit_menu(vertex_attribute& attr) {
 #endif
 }
 
+index_buffer::index_buffer(const void* indices, u32 num_indices)
+    : indices(indices), num_indices(num_indices)
+{
+    glGenBuffers(1, &obj);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, obj);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, num_indices * sizeof(u16), indices, GL_DYNAMIC_DRAW);
+}
+
 /* === Static vertex buffer implementation === */
 
 bool vertex_buffer::setup() noexcept {
@@ -68,12 +76,12 @@ void vertex_buffer::destroy() noexcept {
     glDeleteBuffers(1, &vbo);
 }
 
-bool vertex_buffer::upload_vertex_buf(const u8* buf, u32 size) noexcept {
+bool vertex_buffer::upload_vertex_buf(const void* buf, u32 size) noexcept {
     if (!initialized) {
         return false;
     }
 
-    buffer = (const void*)buf;
+    buffer = buf;
     buffer_size = size;
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
     glBufferData(GL_ARRAY_BUFFER, size, buf, GL_DYNAMIC_DRAW); 
@@ -157,8 +165,6 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         if (!idxbuf.active || !gl_vertbuf.active) {
             continue;
         }
-
-        ctx.set_shader(ctx.diffuse_shader);
 
         // TODO: Restore wireframe functionality
         // ctx.fbo.set_wireframe(gl_vertbuf.wireframe || ctx.wireframe);
@@ -296,7 +302,11 @@ rtron::mesh rtron::load_mesh(u32 idx) {
 /* === Mesh instance implementation === */
 
 glm::mat4 rtron::mesh_instance::transform(u32 joint_idx) const noexcept {
-    return anim_pose[joint_idx];
+    if (joint_idx < anim_pose.size()) {
+        return anim_pose[joint_idx];
+    }
+
+    return glm::identity<glm::mat4>();
 }
 
 void rtron::mesh_instance::update_animation(u32 anim_id, float delta_time) noexcept {
