@@ -1,5 +1,6 @@
 #include "input.hxx"
 #include <cstring>
+#include <glm/common.hpp> // For glm::clamp()
 
 #include <common/int.h>
 #include "keys.hxx"

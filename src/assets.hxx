@@ -1,6 +1,7 @@
 #pragma once
 #include <common/int.h>
-#include <glm/glm.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 typedef struct {
     bool has_uvs;

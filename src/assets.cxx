@@ -1,6 +1,7 @@
 #include "assets.hxx"
 #include <cstring>
 #include <cstdio>
+#include <cstdlib>
 
 void obj_get_info(const char* txt, s32& out_vert_count, s32& out_idx_count, bool& out_has_uvs) {
     assert(txt != nullptr);

@@ -1,8 +1,9 @@
 #pragma once
 /// @brief Input state & polling callbacks
+#include <cmath>
 
 #include <GLFW/glfw3.h>
-#include <glm/glm.hpp>
+#include <glm/vec2.hpp>
 #include "keys.hxx"
 
 // TLDR: We have to keep state ourselves because relying on the callback creates
