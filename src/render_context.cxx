@@ -22,12 +22,6 @@ void render_context::init(GLFWwindow* window) noexcept {
     int width = 0;
     int height = 0;
     glfwGetFramebufferSize(window, &width, &height);
-    initialized = fbo.setup(width, height);
-    if (!initialized) {
-        return;
-    }
-
-    fbo.bind();
 
     glEnable(GL_BLEND);
     diffuse_shader = program_compile_src(generic_vert, diffuse_frag);
@@ -52,7 +46,7 @@ void render_context::init(GLFWwindow* window) noexcept {
     if (wireframe) {
         glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     }
-    fbo.unbind();
+    initialized = true;
 }
 
 void render_context::set_shader(gl_obj shader, bool force) noexcept {
@@ -74,7 +68,6 @@ void render_context::set_shader(gl_obj shader, bool force) noexcept {
 
 void render_context::destroy() noexcept {
     if (initialized) {
-        fbo.destroy();
         glDeleteProgram(diffuse_shader);
         glDeleteProgram(uv_shader);
         initialized = false;
@@ -160,8 +153,6 @@ void render_context::update(GLFWwindow* window) noexcept {
 }
 
 void render_context::bind() noexcept {
-    // Start rendering to the viewport
-    fbo.bind();
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     // Bind shader & upload camera transform
@@ -176,5 +167,4 @@ void render_context::bind() noexcept {
 
 void render_context::unbind() noexcept {
     glUseProgram(0);
-    fbo.unbind();
 }

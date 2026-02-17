@@ -26,8 +26,6 @@ struct render_context {
     u32 anim_id = 0;
     float anim_frame = 0.0f;
 
-    framebuffer fbo;
-
     // Shader program used to render the scene
     gl_obj active_shader = 0;
 

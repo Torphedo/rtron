@@ -160,7 +160,8 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
 
         ctx.set_shader(ctx.diffuse_shader);
 
-        ctx.fbo.set_wireframe(gl_vertbuf.wireframe || ctx.wireframe);
+        // TODO: Restore wireframe functionality
+        // ctx.fbo.set_wireframe(gl_vertbuf.wireframe || ctx.wireframe);
         glBindVertexArray(gl_vertbuf.vao);
         glm::mat4 xform = instance.transform(idxbuf.joint_idx);
         const glm::mat4 cam_xform = ctx.cam.proj_view();
