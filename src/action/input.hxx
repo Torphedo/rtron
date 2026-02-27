@@ -6,20 +6,11 @@
 #include <glm/vec2.hpp>
 #include "keys.hxx"
 
-// TLDR: We have to keep state ourselves because relying on the callback creates
-// a delay between pressing a button and it being considered "held", which feels
-// terrible to use.
-
-// Sorry for the counter-intuitive namespace name, "input" was taken by one of
-// my other libraries where I made the mistake of defining an un-namespaced
-// global variable. It'll be fixed Eventually(tm), but a lot of things depend
-// on the global input struct. - torph
 namespace action {
 
 // Complete input state for the keyboard, mouse, and controller(s)
 struct input_t {
-    // Keyboard keys
-    bool keys[KEY_LAST];
+    bool keys[KEY_LAST]; // Keyboard keys
 
     // Modifier keys
     bool shift;
@@ -29,23 +20,23 @@ struct input_t {
     bool caps_lock;
     bool num_lock;
 
-    // Mouse buttons
-    bool mouse[MOUSE_LAST];
+    bool mouse[MOUSE_LAST]; // Mouse buttons
 
     glm::vec2 cursor;
     glm::vec2 scroll;
 
-    // Gamepad left stick
-    glm::vec2 LS;
-    // Gamepad right stick
-    glm::vec2 RS;
-    // Gamepad left trigger
-    float LT;
-    // Gamepad right trigger
-    float RT;
-    // Gamepad buttons
-    bool gamepad[GAMEPAD_LAST];
+    glm::vec2 LS; // Gamepad left stick
+    glm::vec2 RS; // Gamepad right stick
+    float LT; // Gamepad left trigger
+    float RT; // Gamepad right trigger
+    bool gamepad[GAMEPAD_LAST]; // Gamepad buttons
 
+    /// @brief Generically get some keyboard/gamepad/mouse button
+    /// @param The button enum you want to get
+    /// @return 0 or 1. The type is signed so you can safely do subtraction.
+    [[nodiscard]] s8 get(keyboard_key key) const noexcept;
+    [[nodiscard]] s8 get(gamepad_button button) const noexcept;
+    [[nodiscard]] s8 get(mouse_button button) const noexcept;
 };
 
 /// GLFW callback triggered on keyboard input

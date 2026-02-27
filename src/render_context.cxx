@@ -91,7 +91,7 @@ void render_context::update(GLFWwindow* window) noexcept {
     glm::vec2 mouse_pos = action::input.cursor;
 
     // Allow infinite cursor movement when clicking to pan the camera
-    if (action::input.mouse[MOUSE_LEFT]) {
+    if (action::input.get(MOUSE_LEFT)) {
         if (!cursor_lock) {
             glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 

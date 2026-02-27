@@ -14,7 +14,7 @@ glm::vec3 camera::orbit_pos_by_angles() const noexcept {
 
 glm::vec2 camera::get_cursor_delta(glm::vec2 cursor_pos) noexcept {
     // Nullify movement unless click is held
-    if (!action::input.mouse[MOUSE_LEFT]) {
+    if (!action::input.get(MOUSE_LEFT)) {
         last_cursor = action::input.cursor;
     }
 
@@ -50,9 +50,9 @@ void camera::update(double delta_time) noexcept {
     const float multiplier = delta_time * move_speed;
     const glm::vec2 LS = apply_deadzone(input.LS, deadzone);
 
-    const float forward  = multiplier * ((input.keys[KEY_W] - input.keys[KEY_S]) - LS.y);
-    const float side     = multiplier * ((input.keys[KEY_A] - input.keys[KEY_D]) - LS.x);
-    float vertical = multiplier * ((input.keys[KEY_SPACE] - input.shift) + (input.RT - input.LT));
+    const float forward = multiplier * ((input.get(KEY_W) - input.get(KEY_S)) - LS.y);
+    const float side    = multiplier * ((input.get(KEY_A) - input.get(KEY_D)) - LS.x);
+    float vertical = multiplier * ((input.get(KEY_SPACE) - input.shift) + (input.RT - input.LT));
 
     const glm::vec3 cam_dir = facing();
     // Exclude vertical view component so it doesn't affect horizontal movement

@@ -9,6 +9,18 @@ namespace action {
 input_t input = {};
 input_t prev_input = {};
 
+s8 input_t::get(keyboard_key key) const noexcept {
+    return s8(keys[key]);
+}
+
+s8 input_t::get(gamepad_button button) const noexcept {
+    return s8(gamepad[button]);
+}
+
+s8 input_t::get(mouse_button button) const noexcept {
+    return s8(mouse[button]);
+}
+
 void update_key(GLFWwindow* window, int key, int scancode, int action, int mods) {
     // RELEASE is 0, and both PRESS and REPEAT are > 0. So we can pass the
     // action code directly as a bool, and it will toggle the state correctly.
