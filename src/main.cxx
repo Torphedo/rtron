@@ -27,21 +27,9 @@ parsed_obj obj = {
 };
 
 int main() {
-    // Starting GLFW
-    GLFWwindow* window = startUp(gl_width, gl_height);
-    if (!window) {
-        printf("Setup failed\n");
-        return 1;
-    }
-
-    unsigned int frame_num = 0;
-
-    render_context ctx;
-    ctx.init(window);
+    render_context ctx(gl_width, gl_height);
     if (!ctx.initialized) {
         LOG_MSG(error, "Failed to initialize rendering context!\n");
-        glfwDestroyWindow(window);
-        glfwTerminate();
         return EXIT_FAILURE;
     }
 
@@ -62,28 +50,23 @@ int main() {
     rtron::mesh_instance inst(mesh);
     glfwSwapInterval(1);
 
-    while (!glfwWindowShouldClose(window)) {
-        action::input_begin_frame(window);
+    while (!glfwWindowShouldClose(ctx.window)) {
+        action::input_begin_frame(ctx.window);
 
         char title[256] = {0};
         sprintf(title, "rtron [%ux%u]", gl_width, gl_height);
-        glfwSetWindowTitle(window, title);
+        glfwSetWindowTitle(ctx.window, title);
 
-        frame_num++;
-        ctx.update(window);
+        ctx.update(ctx.window);
 
         ctx.bind();
         inst.render(ctx);
         ctx.unbind();
 
-        glfwSwapBuffers(window);
+        glfwSwapBuffers(ctx.window);
         glfwPollEvents();
         action::input_end_frame();
     }
 
-exit:
-    ctx.destroy();
-    glfwDestroyWindow(window);
-    glfwTerminate();
     return 0;
 }

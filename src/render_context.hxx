@@ -11,6 +11,7 @@ static const double FRAMETIME_24FPS = 1.0 / 24.0;
 struct render_context {
     // Whether the viewport has been set up and can be rendered to.
     bool initialized = false;
+    GLFWwindow* window = nullptr;
 
     double one_frame_ago = 0.0;
     double two_frames_ago = 0.0;
@@ -44,20 +45,14 @@ struct render_context {
 
     // Wireframe mode toggle
     bool wireframe = false;
-    // Backface culling toggle
-    bool backface_cull = true;
 
-    bool render_texcoords = false;
-    bool render_skinning = false;
-
-    // Set up a custom framebuffer. Returns whether it succeeded, you can also
-    // check the [initialized] member.
-    void init(GLFWwindow* window) noexcept;
-
-    void update(GLFWwindow* window) noexcept;
+    /// Set up the rendering context. See @ref initialized for the result
+    render_context(u32 width, u32 height) noexcept;
 
     // Destroys the underlying OpenGL resources
-    void destroy() noexcept;
+    ~render_context() noexcept;
+
+    void update(GLFWwindow* window) noexcept;
 
     void bind() noexcept;
     void unbind() noexcept;

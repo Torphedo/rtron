@@ -15,14 +15,16 @@
 #include "shaders/skinning.vert.h"
 #include "shaders/diffuse.frag.h"
 #include "shaders/show_uv.frag.h"
+#include "window_bootstrap.hxx"
+
 using namespace action;
 
-void render_context::init(GLFWwindow* window) noexcept {
-    // Have the viewport render in full resolution, it'll be downscale when
-    // rendered as a texture by ImGui::Image
-    int width = 0;
-    int height = 0;
-    glfwGetFramebufferSize(window, &width, &height);
+render_context::render_context(u32 width, u32 height) noexcept {
+    window = startUp(width, height);
+    if (!window) {
+        LOG_MSG(error, "Failed to set up %dx%d GLFW window!\n", width, height);
+        return;
+    }
 
     glEnable(GL_BLEND);
     diffuse_shader = program_compile_src(generic_vert, diffuse_frag);
@@ -50,27 +52,11 @@ void render_context::init(GLFWwindow* window) noexcept {
     initialized = true;
 }
 
-void render_context::set_shader(gl_obj shader, bool force) noexcept {
-    if (active_shader == shader && !force) {
-        return; // Don't set up multiple times if we don't need to
-    }
-
-    active_shader = shader;
-
-    glUseProgram(active_shader);
-    uniform_skin_xforms = glGetUniformLocation(active_shader, "skin_xforms");
-    uniform_pvm = glGetUniformLocation(active_shader, "pvm");
-    uniform_cam_dir = glGetUniformLocation(active_shader, "cam_dir");
-
-    uniform_sampler_albedo = glGetUniformLocation(active_shader, "albedo_texture");
-    uniform_sampler_normal = glGetUniformLocation(active_shader, "normal_texture");
-    uniform_sampler_lightmap = glGetUniformLocation(active_shader, "lightmap_texture");
-}
-
-void render_context::destroy() noexcept {
+render_context::~render_context() noexcept {
     if (initialized) {
         glDeleteProgram(diffuse_shader);
         glDeleteProgram(uv_shader);
+        glfwTerminate();
         initialized = false;
     }
 }
@@ -163,4 +149,21 @@ void render_context::bind() noexcept {
 
 void render_context::unbind() noexcept {
     glUseProgram(0);
+}
+
+void render_context::set_shader(gl_obj shader, bool force) noexcept {
+    if (active_shader == shader && !force) {
+        return; // Don't set up multiple times if we don't need to
+    }
+
+    active_shader = shader;
+
+    glUseProgram(active_shader);
+    uniform_skin_xforms = glGetUniformLocation(active_shader, "skin_xforms");
+    uniform_pvm = glGetUniformLocation(active_shader, "pvm");
+    uniform_cam_dir = glGetUniformLocation(active_shader, "cam_dir");
+
+    uniform_sampler_albedo = glGetUniformLocation(active_shader, "albedo_texture");
+    uniform_sampler_normal = glGetUniformLocation(active_shader, "normal_texture");
+    uniform_sampler_lightmap = glGetUniformLocation(active_shader, "lightmap_texture");
 }
