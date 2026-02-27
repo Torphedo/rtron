@@ -85,9 +85,7 @@ int main() {
 
         glfwSwapBuffers(window);
         glfwPollEvents();
-        action::update_mods(window);
-        action::update_gamepad();
-        action::input_end_frame();
+        action::input_end_frame(window);
     }
 
 exit:

@@ -24,7 +24,7 @@ glm::vec2 camera::get_cursor_delta(glm::vec2 cursor_pos) noexcept {
     last_cursor = cursor_pos;
 
     if (!action::in_deadzone(action::input.RS, deadzone)) {
-        cursor_delta = action::input.RS * (mouse_sens * 5);
+        cursor_delta = action::input.RS * mouse_sens;
     }
 
     // Invert sign as needed.
@@ -55,7 +55,8 @@ void camera::update(double delta_time) noexcept {
     float vertical = multiplier * ((input.get(KEY_SPACE) - input.shift) + (input.RT - input.LT));
 
     const glm::vec3 cam_dir = facing();
-    // Exclude vertical view component so it doesn't affect horizontal movement
+
+    // Horizontal plane of camera dir, so vertical angle doesn't affect horizontal movement
     glm::vec3 horizontal = glm::normalize(glm::vec3(cam_dir.x, 0, cam_dir.z));
     const glm::vec3 cam_side = right();
     // Make forward/back move along camera vector in fly mode
@@ -64,36 +65,28 @@ void camera::update(double delta_time) noexcept {
         vertical = 0; // Ignore the normal vertical movement keys
     }
 
-    glm::vec3 pos_delta = horizontal * forward; // [Camera dir] * forward movement
-    // Add [Camera dir rotated by 90 degrees] * side movement
-    pos_delta += (cam_side * side);
+    glm::vec3 pos_delta = (horizontal * forward) + (cam_side * side);
     pos_delta.y += vertical;
+
+    // Update target pos
+    pos += pos_delta;
 
     // Rotate along side axis for pitch
     orbit_angles = glm::angleAxis(cursor_delta.y, cam_side) * orbit_angles;
     orbit_angles = glm::angleAxis(cursor_delta.x, camera_up) * orbit_angles;
+
     radius -= scroll_delta.y;
     radius = CLAMP(0.05f, radius, 256.0f); // Don't allow <= 0 or really high zoom
-
-    // Update target pos using delta from user input
-    pos += pos_delta;
-
-    // Rendering breaks @ exactly 90 with Euler rotations, and we don't want to
-    // be upside-down.
-    // TODO: Change this now that we're using quaternions
-    // orbit_angles.y = CLAMP(glm_rad(-89.999f), orbit_angles.y, glm_rad(89.999f));
 }
 
 glm::vec3 camera::facing() const noexcept {
     const glm::vec3 vec = glm::normalize(orbit_pos_by_angles());
     const float multiplier = (mode == CAMERA_ORBIT) ? -1 : 1;
     return vec * multiplier;
-    // return glms_vec3_scale(vec, multiplier);
 }
 
 glm::vec3 camera::right() const noexcept {
     return glm::cross(camera_up, facing());
-    // return glms_cross(camera_up, facing());
 }
 
 void camera::set_mode(camera_mode new_mode) noexcept {
@@ -110,13 +103,14 @@ void camera::set_mode(camera_mode new_mode) noexcept {
             mouse_sens = 0.005f;
             break;
     }
+
     // If entering or leaving orbit mode, the target will be swapped with the
     // camera. We need to face the opposite direction to correct for the change
     bool needs_view_flip = (mode == CAMERA_ORBIT || new_mode == CAMERA_ORBIT);
 
     const glm::quat flip_rot(glm::vec3(glm::radians(180.0f), glm::radians(180.0f), 0));
     if (needs_view_flip) {
-        orbit_angles = orbit_angles * flip_rot;
+        orbit_angles *= flip_rot;
     }
     
     // Set mode
@@ -130,21 +124,16 @@ glm::mat4 camera::view_matrix() const noexcept {
         std::swap(position, view_target);
     }
 
-    const glm::mat4 res = glm::lookAt(position, view_target, camera_up);
-    return res;
-    // glm_lookat((float*)&position, (float*)&view_target, (float*)&camera_up, view_out);
+    return glm::lookAt(position, view_target, camera_up);
 }
 
 glm::mat4 camera::proj_view() const noexcept {
     // Projection matrix
     glm::mat4 projection = {0};
     const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
-    const float aspect = (float)mode->width / (float)mode->height;
     projection = glm::perspectiveFovRH_NO(glm::radians(70.0f), float(mode->width), float(mode->height), 0.1f, 1000.0f);
-    // glm_perspective_rh_no(glm::radians(70.0f), aspect, 0.1f, 1000.0f, projection);
 
     // Camera matrix
     const glm::mat4 view = view_matrix();
     return projection * view;
-    // glm_mat4_mul(projection, view, (vec4*)out);
 }

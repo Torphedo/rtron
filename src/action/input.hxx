@@ -62,7 +62,7 @@ void update_mods(GLFWwindow* window);
 void update_gamepad();
 
 /// Call this at the end of the frame to keep track of the previous frame's input.
-void input_end_frame();
+void input_end_frame(GLFWwindow* window);
 
 /// Globally accessible current input data
 extern input_t input;
