@@ -1,5 +1,5 @@
 #include <glad/glad.h>
-#include "alr_opengl.hxx"
+#include "rtron_opengl.hxx"
 
 #include "scope_timer.hxx"
 

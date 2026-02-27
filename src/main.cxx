@@ -3,7 +3,7 @@
 #include <common/file.h>
 #include <list>
 
-#include "alr_opengl.hxx"
+#include "rtron_opengl.hxx"
 #include "action/input.hxx"
 #include "render_context.hxx"
 #include "window_bootstrap.hxx"

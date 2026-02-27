@@ -19,7 +19,7 @@ add_executable(rtron
 
     src/camera.cxx
     src/scope_timer.cxx
-    src/alr_opengl.cxx
+    src/rtron_opengl.cxx
     src/render_context.cxx
     src/framebuffer.cxx
     src/action/action.cxx
