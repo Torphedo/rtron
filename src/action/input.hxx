@@ -68,15 +68,14 @@ extern input_t input;
 // Globally accessible input data from last frame
 extern input_t prev_input;
 
-// Check if a key went from released to pressed this frame
-bool rising_edge(keyboard_key key, const input_t& cur_input = input, const input_t& last_input = prev_input);
+// Check if a key was newly pressed this frame
+template <typename T>
+bool rising_edge(T key, const input_t& cur_input = input, const input_t& last_input = prev_input) {
+    // This re-uses all overloads for all enum-defined buttons
+    return cur_input.get(key) && !last_input.get(key);
+}
 
-// Check if a button went from released to pressed this frame
-bool rising_edge(gamepad_button button, const input_t& cur_input = input, const input_t& last_input = prev_input);
-
-bool rising_edge(mouse_button button, const input_t& cur_input = input, const input_t& last_input = prev_input);
-
-// Check if a key went from pressed to released this frame
+// Check if a key was newly released this frame
 template <typename T>
 bool falling_edge(T key, const input_t& cur_input = input, const input_t& last_input = prev_input) {
     // This re-uses all rising edge overloads
@@ -84,10 +83,7 @@ bool falling_edge(T key, const input_t& cur_input = input, const input_t& last_i
 }
 
 static float apply_deadzone(float v, float deadzone) {
-    if (fabsf(v) < deadzone) {
-        return 0;
-    }
-    return v;
+    return (fabsf(v) < deadzone) ? 0 : v; // Snap to 0 if below deadzone
 }
 
 static glm::vec2 apply_deadzone(glm::vec2 v, float deadzone) {

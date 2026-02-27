@@ -6,31 +6,38 @@
 #include "keys.hxx"
 
 namespace action {
-    extern input_t input;
-    extern input_t prev_input;
-
+    // A keybind. key/mouse button/gamepad button bindings are not mutually
+    // exclusive, any of them being pressed will trigger the bind.
     struct bind {
         keyboard_key pc = KEY_UNKNOWN;
         mouse_button mouse = MOUSE_UNKNOWN;
         gamepad_button gamepad = GAMEPAD_UNKNOWN;
+
+        // Whether the bind was newly triggered this frame
         bool rising_edge(const input_t& cur_input = action::input, const input_t& last_input = action::prev_input) const noexcept;
+
+        // Whether the bind was newly released this frame
         bool falling_edge(const input_t& cur_input = action::input, const input_t& last_input = action::prev_input) const noexcept;
 
         bind(keyboard_key key, gamepad_button gp) : pc(key), gamepad(gp) { }
         explicit bind(keyboard_key key) : pc(key) { }
         explicit bind(gamepad_button gp) : gamepad(gp) { }
+        explicit bind(mouse_button button) : mouse(button) { }
         bind() = default;
     };
 
-    // An entry defining a single gameplay action
+    // A single gameplay action, triggerable by 2 possible binds
     struct entry {
         bind main;
         bind alt;
 
+        // Whether the action was newly triggered this frame
         bool rising_edge(const input_t& cur_input = action::input, const input_t& last_input = action::prev_input) const noexcept;
+
+        // Whether the action was newly released this frame
         bool falling_edge(const input_t& cur_input = action::input, const input_t& last_input = action::prev_input) const noexcept;
 
-        entry(bind b) : main(b) { }
+        explicit entry(bind b) : main(b) { }
         explicit entry(keyboard_key k) : main(bind(k)) { }
         explicit entry(gamepad_button b) : main(bind(b)) { }
         entry() = default;

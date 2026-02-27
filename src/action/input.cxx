@@ -10,14 +10,17 @@ input_t input = {};
 input_t prev_input = {};
 
 s8 input_t::get(keyboard_key key) const noexcept {
+    assert(key <= ARRAY_SIZE(input.keys));
     return s8(keys[key]);
 }
 
 s8 input_t::get(gamepad_button button) const noexcept {
+    assert(button <= ARRAY_SIZE(input.gamepad));
     return s8(gamepad[button]);
 }
 
 s8 input_t::get(mouse_button button) const noexcept {
+    assert(button <= ARRAY_SIZE(input.mouse));
     return s8(mouse[button]);
 }
 
@@ -121,18 +124,6 @@ void input_end_frame(GLFWwindow* window) {
     action::update_mods(window);
     action::update_gamepad();
     prev_input = input;
-}
-
-bool rising_edge(keyboard_key key, const input_t& cur_input, const input_t& last_input) {
-    return cur_input.keys[key] && !last_input.keys[key];
-}
-
-bool rising_edge(gamepad_button button, const input_t& cur_input, const input_t& last_input) {
-    return cur_input.gamepad[button] && !last_input.gamepad[button];
-}
-
-bool rising_edge(mouse_button button, const input_t& cur_input, const input_t& last_input) {
-    return cur_input.mouse[button] && !last_input.mouse[button];
 }
 
 } // namespace action
