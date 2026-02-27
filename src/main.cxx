@@ -79,7 +79,7 @@ int main(int argc, char** argv) {
         action::input_begin_frame(ctx.window);
 
         char title[256] = {0};
-        sprintf(title, "rtron [%ux%u]", gl_width, gl_height);
+        sprintf(title, "RenderTron 9000 [%ux%u]", gl_width, gl_height);
         glfwSetWindowTitle(ctx.window, title);
 
         ctx.update(ctx.window);

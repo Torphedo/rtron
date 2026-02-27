@@ -26,7 +26,7 @@ GLFWwindow* startUp(int width, int height) {
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
     // Create a window
-    GLFWwindow* window = glfwCreateWindow(width, height, "Walrus", NULL, NULL);
+    GLFWwindow* window = glfwCreateWindow(width, height, "RenderTron 9000", NULL, NULL);
     if(!window) {
         printf("Window or OpenGL context creation failed\n");
         return NULL;
