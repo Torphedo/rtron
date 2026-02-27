@@ -120,9 +120,12 @@ void update_gamepad() {
     input.RT = CLAMP(-1.0f, input.RT, 1.0f);
 }
 
-void input_end_frame(GLFWwindow* window) {
+void input_begin_frame(GLFWwindow* window) {
     action::update_mods(window);
     action::update_gamepad();
+}
+
+void input_end_frame() {
     prev_input = input;
 }
 

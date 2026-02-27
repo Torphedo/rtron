@@ -63,6 +63,8 @@ int main() {
     glfwSwapInterval(1);
 
     while (!glfwWindowShouldClose(window)) {
+        action::input_begin_frame(window);
+
         char title[256] = {0};
         sprintf(title, "rtron [%ux%u]", gl_width, gl_height);
         glfwSetWindowTitle(window, title);
@@ -76,10 +78,11 @@ int main() {
 
         glfwSwapBuffers(window);
         glfwPollEvents();
-        action::input_end_frame(window);
+        action::input_end_frame();
     }
 
 exit:
+    ctx.destroy();
     glfwDestroyWindow(window);
     glfwTerminate();
     return 0;

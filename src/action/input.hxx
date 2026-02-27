@@ -59,8 +59,11 @@ void update_mouse_button(GLFWwindow* window, int button, int action, int mods);
 // Update all GLFW input callbacks to point to the action system
 void set_glfw_callbacks(GLFWwindow* window);
 
+// Call this at the start of each frame to keep all input state updated
+void input_begin_frame(GLFWwindow* window);
+
 // Call this at the end of each frame to keep all input state updated
-void input_end_frame(GLFWwindow* window);
+void input_end_frame();
 
 // Globally accessible current input data
 extern input_t input;
