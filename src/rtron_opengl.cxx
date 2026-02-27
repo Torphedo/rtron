@@ -108,7 +108,7 @@ bool rtron::vertex_buffer::apply_attributes() const noexcept {
 
         // Update vertex format w/ OpenGL
         glEnableVertexAttribArray(i);
-        glVertexAttribPointer(i, attr.components, gl_type, GL_FALSE, this->vertex_size, (void*)(u64)attr.offset);
+        glVertexAttribPointer(i, attr.components, gl_type, attr.normalized, this->vertex_size, (void*)(u64)attr.offset);
     }
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
