@@ -27,12 +27,9 @@ parsed_obj obj = {
 };
 
 int main() {
-    const int sw_width = gl_width;
-    const int sw_height = gl_height;
-
     // Starting GLFW
-    GLFWwindow* window = startUp(sw_width, sw_height);
-    if (window == nullptr) {
+    GLFWwindow* window = startUp(gl_width, gl_height);
+    if (!window) {
         printf("Setup failed\n");
         return 1;
     }

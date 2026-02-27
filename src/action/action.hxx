@@ -37,7 +37,7 @@ namespace action {
         // Whether the action was newly released this frame
         bool falling_edge(const input_t& cur_input = action::input, const input_t& last_input = action::prev_input) const noexcept;
 
-        explicit entry(bind b) : main(b) { }
+        entry(bind b) : main(b) { }
         explicit entry(keyboard_key k) : main(bind(k)) { }
         explicit entry(gamepad_button b) : main(bind(b)) { }
         entry() = default;

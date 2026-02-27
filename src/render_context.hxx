@@ -11,17 +11,10 @@ static const double FRAMETIME_24FPS = 1.0 / 24.0;
 struct render_context {
     // Whether the viewport has been set up and can be rendered to.
     bool initialized = false;
-    // Whether the viewport's framebuffer is visible to the user
-    bool visible = false;
 
     double one_frame_ago = 0.0;
     double two_frames_ago = 0.0;
     double delta_time = 0.0; // Measured in seconds
-
-    // Whether the viewport editor window should render.
-    bool editor_enabled = false;
-    bool wireframe_selection = false;
-    u16 selected_mesh = 0;
 
     u32 anim_id = 0;
     float anim_frame = 0.0f;
@@ -35,14 +28,9 @@ struct render_context {
 
     // Uniform locations (to send data to the shader each frame)
 
-    // Skinning matrix array
-    gl_obj uniform_skin_xforms = 0;
-
-    // Projection-view-model transform matrix
-    gl_obj uniform_pvm = 0;
-
-    // Camera view direction vector
-    gl_obj uniform_cam_dir = 0;
+    gl_obj uniform_skin_xforms = 0; // Skinning matrix array
+    gl_obj uniform_pvm = 0; // Projection-view-model transform matrix
+    gl_obj uniform_cam_dir = 0; // Camera view direction vector
 
     // Color texture sampler. We call it albedo since it's the same number of
     // characters as "normal" and means the same thing.
@@ -67,11 +55,12 @@ struct render_context {
     void init(GLFWwindow* window) noexcept;
 
     void update(GLFWwindow* window) noexcept;
+
+    // Destroys the underlying OpenGL resources
+    void destroy() noexcept;
+
     void bind() noexcept;
     void unbind() noexcept;
-
-    // Destroys the underlying OpenGL resources and invalidates all copies of this instance.
-    void destroy() noexcept;
 
     void set_shader(gl_obj shader, bool force = false) noexcept;
 };
