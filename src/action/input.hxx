@@ -39,35 +39,32 @@ struct input_t {
     [[nodiscard]] s8 get(mouse_button button) const noexcept;
 };
 
-/// GLFW callback triggered on keyboard input
-/// For glfwSetKeyCallback()
+// GLFW callback triggered on keyboard input
+// For glfwSetKeyCallback()
 void update_key(GLFWwindow* window, int key, int scancode, int action, int mods);
 
-/// GLFW callback triggered on mouse input
-/// For glfwSetCursorPosCallback()
+// GLFW callback triggered on mouse input
+// For glfwSetCursorPosCallback()
 void update_cursor(GLFWwindow* window, double xpos, double ypos);
 
-/// GLFW callback triggered on scroll wheel input
-/// For glfwSetScrollCallback()
+// GLFW callback triggered on scroll wheel input
+// For glfwSetScrollCallback()
 void update_scroll(GLFWwindow* window, double x, double y);
 
-/// GLFW callback triggered on mouse button press
-/// For glfwSetMouseButtonCallback()
+// GLFW callback triggered on mouse button press
+// For glfwSetMouseButtonCallback()
 void update_mouse_button(GLFWwindow* window, int button, int action, int mods);
 
-/// Update modifier keys (shift, control, alt). Call this every frame.
-void update_mods(GLFWwindow* window);
+// Update all GLFW input callbacks to point to the action system
+void set_glfw_callbacks(GLFWwindow* window);
 
-/// Collect gamepad state from up to 16 connected controllers
-void update_gamepad();
-
-/// Call this at the end of the frame to keep track of the previous frame's input.
+// Call this at the end of each frame to keep all input state updated
 void input_end_frame(GLFWwindow* window);
 
-/// Globally accessible current input data
+// Globally accessible current input data
 extern input_t input;
 
-/// Globally accessible input data from last frame
+// Globally accessible input data from last frame
 extern input_t prev_input;
 
 // Check if a key went from released to pressed this frame
@@ -97,7 +94,7 @@ static bool in_deadzone(glm::vec2 v, float deadzone) {
     return v.x < deadzone && v.y < deadzone;
 }
 
-/// Deadzone for controllers
+// Deadzone for controllers
 static constexpr float deadzone = 0.25f;
 
 } // namespace action

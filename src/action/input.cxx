@@ -50,6 +50,14 @@ void update_mouse_button(GLFWwindow* window, int button, int action, int mods) {
     input.mouse[button] = action;
 }
 
+void set_glfw_callbacks(GLFWwindow* window) {
+    glfwSetKeyCallback(window, action::update_key);
+    glfwSetCursorPosCallback(window, action::update_cursor);
+    glfwSetScrollCallback(window, action::update_scroll);
+    glfwSetMouseButtonCallback(window, action::update_mouse_button);
+}
+
+/// Update modifier keys (shift, control, alt). Call this every frame.
 void update_mods(GLFWwindow* window) {
     input.keys[KEY_LEFT_SHIFT] = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT);
     input.keys[KEY_RIGHT_SHIFT] = glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT);
@@ -64,6 +72,7 @@ void update_mods(GLFWwindow* window) {
     input.alt = input.keys[KEY_LEFT_ALT] | input.keys[KEY_RIGHT_ALT];
 }
 
+/// Collect gamepad state from up to 16 connected controllers
 void update_gamepad() {
     // Wipe previous gamepad state
     input.LS = {};

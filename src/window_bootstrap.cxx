@@ -1,5 +1,6 @@
 #include <glad/glad.h>
 #include "window_bootstrap.hxx"
+#include "action/input.hxx"
 #include <cstdio>
 
 // GLFW only provides a callback for this, and the only way to communicate the
@@ -28,6 +29,8 @@ GLFWwindow* startUp(int width, int height) {
         printf("Window or OpenGL context creation failed\n");
         return NULL;
     }
+    // Start tracking input state
+    action::set_glfw_callbacks(window);
 
     // Load OpenGL context
     glfwMakeContextCurrent(window);

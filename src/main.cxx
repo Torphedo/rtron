@@ -48,12 +48,6 @@ int main() {
         return EXIT_FAILURE;
     }
 
-    // Start tracking input state & using virtual cursor positions.
-    glfwSetKeyCallback(window, action::update_key);
-    glfwSetCursorPosCallback(window, action::update_cursor);
-    glfwSetScrollCallback(window, action::update_scroll);
-    glfwSetMouseButtonCallback(window, action::update_mouse_button);
-
     vertex_buffer vbuf;
     vbuf.setup();
     vbuf.upload_vertex_buf(obj.positions, sizeof(positions));
