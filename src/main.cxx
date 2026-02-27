@@ -26,16 +26,10 @@ parsed_obj obj = {
     .positions = positions,
 };
 
-int main() {
-    render_context ctx(gl_width, gl_height);
-    if (!ctx.initialized) {
-        LOG_MSG(error, "Failed to initialize rendering context!\n");
-        return EXIT_FAILURE;
-    }
-
-    vertex_buffer vbuf;
+rtron::mesh mesh_from_parsed_obj(const parsed_obj& o) {
+    rtron::vertex_buffer vbuf;
     vbuf.setup();
-    vbuf.upload_vertex_buf(obj.positions, sizeof(positions));
+    vbuf.upload_vertex_buf(o.positions, sizeof(positions));
     vbuf.attributes[ATTRIBUTE_POSITION] = {
         .type = DATA_TYPE_FLOAT,
         .components = 3,
@@ -44,9 +38,20 @@ int main() {
     vbuf.apply_attributes();
 
     rtron::mesh mesh;
-    mesh.idxbufs.emplace_back(indices, ARRAY_SIZE(indices));
+    mesh.idxbufs.emplace_back(o.indices, ARRAY_SIZE(o.indices));
     mesh.gl_vertbufs.push_back(vbuf);
 
+    return mesh;
+}
+
+int main() {
+    render_context ctx(gl_width, gl_height);
+    if (!ctx.initialized) {
+        LOG_MSG(error, "Failed to initialize rendering context!\n");
+        return EXIT_FAILURE;
+    }
+
+    rtron::mesh mesh = mesh_from_parsed_obj(obj);
     rtron::mesh_instance inst(mesh);
     glfwSwapInterval(1);
 

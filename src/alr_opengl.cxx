@@ -39,7 +39,7 @@ void edit_menu(vertex_attribute& attr) {
 #endif
 }
 
-index_buffer::index_buffer(const void* indices, u32 num_indices)
+rtron::index_buffer::index_buffer(const void* indices, u32 num_indices)
     : indices(indices), num_indices(num_indices)
 {
     glGenBuffers(1, &obj);
@@ -49,7 +49,7 @@ index_buffer::index_buffer(const void* indices, u32 num_indices)
 
 /* === Static vertex buffer implementation === */
 
-bool vertex_buffer::setup() noexcept {
+bool rtron::vertex_buffer::setup() noexcept {
     if (initialized) {
         return true; // Don't setup twice and leak OpenGL objects
     }
@@ -68,7 +68,7 @@ bool vertex_buffer::setup() noexcept {
     return true;
 }
 
-void vertex_buffer::destroy() noexcept {
+void rtron::vertex_buffer::destroy() noexcept {
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
@@ -76,7 +76,7 @@ void vertex_buffer::destroy() noexcept {
     glDeleteBuffers(1, &vbo);
 }
 
-bool vertex_buffer::upload_vertex_buf(const void* buf, u32 size) noexcept {
+bool rtron::vertex_buffer::upload_vertex_buf(const void* buf, u32 size) noexcept {
     if (!initialized) {
         return false;
     }
@@ -90,7 +90,7 @@ bool vertex_buffer::upload_vertex_buf(const void* buf, u32 size) noexcept {
     return true;
 }
 
-bool vertex_buffer::apply_attributes() const noexcept {
+bool rtron::vertex_buffer::apply_attributes() const noexcept {
     if (!initialized) {
         return false;
     }
@@ -116,7 +116,7 @@ bool vertex_buffer::apply_attributes() const noexcept {
     return true;
 }
 
-void vertex_buffer::edit_menu() noexcept {
+void rtron::vertex_buffer::edit_menu() noexcept {
 #if 0
     const char* format_settings_help = "These may help if a model looks corrupted, or textures are applied wrong.";
 
