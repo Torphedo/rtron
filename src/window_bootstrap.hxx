@@ -1,4 +1,6 @@
 #pragma once
+/// @author Alex Ruffini
+/// @author Torphedo
 #include <GLFW/glfw3.h>
 
 extern int gl_width;

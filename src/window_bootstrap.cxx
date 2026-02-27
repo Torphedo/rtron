@@ -1,3 +1,5 @@
+/// @author Alex Ruffini
+/// @author Torphedo
 #include <glad/glad.h>
 #include "window_bootstrap.hxx"
 #include "action/input.hxx"

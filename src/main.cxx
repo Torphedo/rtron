@@ -1,5 +1,3 @@
-/// @author Alex Ruffini
-/// @author Alex Hiatt
 #include <cstdio>
 #include <common/logging.h>
 #include <common/file.h>
