@@ -3,9 +3,10 @@
 #include <cstdio>
 #include <common/logging.h>
 #include <common/file.h>
+#include <list>
 
-#include "action/input.hxx"
 #include "alr_opengl.hxx"
+#include "action/input.hxx"
 #include "render_context.hxx"
 #include "window_bootstrap.hxx"
 #include "assets.hxx"
@@ -46,25 +47,34 @@ rtron::mesh mesh_from_parsed_obj(const parsed_obj& o) {
     return mesh;
 }
 
-int main() {
+int main(int argc, char** argv) {
     render_context ctx(gl_width, gl_height);
     if (!ctx.initialized) {
         LOG_MSG(error, "Failed to initialize rendering context!\n");
         return EXIT_FAILURE;
     }
 
-    char* txt = (char*)file_load("test.obj");
-    if (!txt) {
-        return EXIT_FAILURE;
+    std::list<rtron::mesh> meshes;
+    std::vector<rtron::mesh_instance> instances;
+
+    meshes.push_back(mesh_from_parsed_obj(obj));
+    instances.emplace_back(meshes.back());
+
+    for (u32 i = 1; i < argc; i++) {
+        const char* path = argv[i];
+        char* txt = (char*)file_load(path);
+        if (!txt) {
+            LOG_MSG(error, "Failed to load OBJ file '%s'!\n", path);
+            continue;
+        }
+
+        const parsed_obj o = obj_load(txt);
+        free(txt);
+
+        meshes.push_back(mesh_from_parsed_obj(o));
+        instances.emplace_back(meshes.back());
     }
 
-    parsed_obj o2 = obj_load(txt);
-    free(txt);
-
-    rtron::mesh mesh = mesh_from_parsed_obj(obj);
-    rtron::mesh mesh2 = mesh_from_parsed_obj(o2);
-    rtron::mesh_instance inst(mesh);
-    rtron::mesh_instance inst2(mesh2);
     glfwSwapInterval(1);
 
     while (!glfwWindowShouldClose(ctx.window)) {
@@ -77,8 +87,9 @@ int main() {
         ctx.update(ctx.window);
 
         ctx.bind();
-        inst.render(ctx);
-        inst2.render(ctx);
+        for (const rtron::mesh_instance& inst : instances) {
+            inst.render(ctx);
+        }
         ctx.unbind();
 
         glfwSwapBuffers(ctx.window);
