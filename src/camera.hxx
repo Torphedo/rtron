@@ -3,7 +3,7 @@
 #include <common/int.h>
 
 // Up axis for our camera is +Y
-static glm::vec3 camera_up(0, 1, 0);
+static const glm::vec3 camera_up(0, 1, 0);
 
 typedef enum : u8 {
     CAMERA_ORBIT, // 3rd-person dual-stick style
@@ -14,10 +14,11 @@ typedef enum : u8 {
 
 struct camera {
     glm::vec3 pos = {}; // Position of the viewer
-    glm::quat orbit_angles = glm::quat(1.0f, 0, 0, 0);
+    glm::quat orbit_angles = glm::identity<glm::quat>();
     float radius = 30.0f;
     float move_speed = 15.0f;
     float mouse_sens = 0.015f;
+    glm::vec2 last_cursor = {};
 
     bool invert_mouse_x = true;
     bool invert_mouse_y = false;
@@ -54,5 +55,5 @@ private:
     /// @brief Screenspace cursor movement since last frame.
     ///
     /// This alos applies mouse inversion if needed, and the gamepad's right stick.
-    glm::vec2 get_cursor_delta(glm::vec2 cursor_pos) const noexcept;
+    glm::vec2 get_cursor_delta(glm::vec2 cursor_pos) noexcept;
 };

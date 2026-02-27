@@ -12,9 +12,7 @@ glm::vec3 camera::orbit_pos_by_angles() const noexcept {
     return orbit_angles * (glm::vec3(1, 0, 0) * radius);
 }
 
-glm::vec2 camera::get_cursor_delta(glm::vec2 cursor_pos) const noexcept {
-    static glm::vec2 last_cursor = {};
-
+glm::vec2 camera::get_cursor_delta(glm::vec2 cursor_pos) noexcept {
     // Nullify movement unless click is held
     if (!action::input.mouse[MOUSE_LEFT]) {
         last_cursor = action::input.cursor;
@@ -73,7 +71,7 @@ void camera::update(double delta_time) noexcept {
 
     // Rotate along side axis for pitch
     orbit_angles = glm::angleAxis(cursor_delta.y, cam_side) * orbit_angles;
-    orbit_angles = glm::angleAxis(cursor_delta.x, glm::vec3(0, 1, 0)) * orbit_angles;
+    orbit_angles = glm::angleAxis(cursor_delta.x, camera_up) * orbit_angles;
     radius -= scroll_delta.y;
     radius = CLAMP(0.05f, radius, 256.0f); // Don't allow <= 0 or really high zoom
 
