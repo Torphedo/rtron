@@ -30,7 +30,7 @@ void update_scroll(GLFWwindow* window, double x, double y) {
 }
 
 void update_cursor(GLFWwindow* window, double x, double y) {
-    input.cursor += glm::vec2(x, y);
+    input.cursor = glm::vec2(x, y);
 }
 
 void update_mouse_button(GLFWwindow* window, int button, int action, int mods) {
