@@ -69,6 +69,7 @@ int main() {
     mesh.gl_vertbufs.push_back(vbuf);
 
     rtron::mesh_instance inst(mesh);
+    glfwSwapInterval(1);
 
     while (!glfwWindowShouldClose(window)) {
         char title[256] = {0};
