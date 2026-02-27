@@ -5,6 +5,7 @@
 #include <GLFW/glfw3.h>
 #include <glm/vec2.hpp>
 #include "keys.hxx"
+#include "glm/common.hpp"
 
 namespace action {
 
@@ -83,7 +84,10 @@ bool falling_edge(T key, const input_t& cur_input = input, const input_t& last_i
 }
 
 static float apply_deadzone(float v, float deadzone) {
-    return v * (fabsf(v) > deadzone); // Multiply by 0 when outside the deadzone
+    if (fabsf(v) < deadzone) {
+        return 0;
+    }
+    return v;
 }
 
 static glm::vec2 apply_deadzone(glm::vec2 v, float deadzone) {
@@ -91,6 +95,7 @@ static glm::vec2 apply_deadzone(glm::vec2 v, float deadzone) {
 }
 
 static bool in_deadzone(glm::vec2 v, float deadzone) {
+    v = glm::abs(v);
     return v.x < deadzone && v.y < deadzone;
 }
 

@@ -48,10 +48,9 @@ void camera::update(double delta_time) noexcept {
     last_scroll = input.scroll;
 
     const float multiplier = delta_time * move_speed;
-    const glm::vec2 LS = apply_deadzone(input.LS, deadzone);
 
-    const float forward = multiplier * ((input.get(KEY_W) - input.get(KEY_S)) - LS.y);
-    const float side    = multiplier * ((input.get(KEY_A) - input.get(KEY_D)) - LS.x);
+    const float forward = multiplier * ((input.get(KEY_W) - input.get(KEY_S)) - input.LS.y);
+    const float side    = multiplier * ((input.get(KEY_A) - input.get(KEY_D)) - input.LS.x);
     float vertical = multiplier * ((input.get(KEY_SPACE) - input.shift) + (input.RT - input.LT));
 
     const glm::vec3 cam_dir = facing();

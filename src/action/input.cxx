@@ -92,9 +92,7 @@ void update_gamepad() {
 
         // Handle deadzone
         for (u8 j = GAMEPAD_AXIS_FIRST; j < GAMEPAD_AXIS_LAST; j++) {
-            if (gamepad.axes[j] < deadzone) {
-                gamepad.axes[j] = 0;
-            }
+            gamepad.axes[j] = apply_deadzone(gamepad.axes[j], deadzone);
         }
 
         // Sum up stick inputs from all available controllers
