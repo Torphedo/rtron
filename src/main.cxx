@@ -2,9 +2,10 @@
 /// @author Alex Hiatt
 #include <cstdio>
 #include <common/logging.h>
+#include <common/file.h>
 
-#include "alr_opengl.hxx"
 #include "action/input.hxx"
+#include "alr_opengl.hxx"
 #include "render_context.hxx"
 #include "window_bootstrap.hxx"
 #include "assets.hxx"
@@ -29,7 +30,8 @@ parsed_obj obj = {
 rtron::mesh mesh_from_parsed_obj(const parsed_obj& o) {
     rtron::vertex_buffer vbuf;
     vbuf.setup();
-    vbuf.upload_vertex_buf(o.positions, sizeof(positions));
+    vbuf.vertex_size = 12;
+    vbuf.upload_vertex_buf(o.positions, vbuf.vertex_size * o.vert_count);
     vbuf.attributes[ATTRIBUTE_POSITION] = {
         .type = DATA_TYPE_FLOAT,
         .components = 3,
@@ -38,7 +40,7 @@ rtron::mesh mesh_from_parsed_obj(const parsed_obj& o) {
     vbuf.apply_attributes();
 
     rtron::mesh mesh;
-    mesh.idxbufs.emplace_back(o.indices, ARRAY_SIZE(o.indices));
+    mesh.idxbufs.emplace_back(o.indices, o.idx_count);
     mesh.gl_vertbufs.push_back(vbuf);
 
     return mesh;
@@ -51,8 +53,18 @@ int main() {
         return EXIT_FAILURE;
     }
 
+    char* txt = (char*)file_load("test.obj");
+    if (!txt) {
+        return EXIT_FAILURE;
+    }
+
+    parsed_obj o2 = obj_load(txt);
+    free(txt);
+
     rtron::mesh mesh = mesh_from_parsed_obj(obj);
+    rtron::mesh mesh2 = mesh_from_parsed_obj(o2);
     rtron::mesh_instance inst(mesh);
+    rtron::mesh_instance inst2(mesh2);
     glfwSwapInterval(1);
 
     while (!glfwWindowShouldClose(ctx.window)) {
@@ -66,6 +78,7 @@ int main() {
 
         ctx.bind();
         inst.render(ctx);
+        inst2.render(ctx);
         ctx.unbind();
 
         glfwSwapBuffers(ctx.window);
