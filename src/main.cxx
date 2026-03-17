@@ -72,6 +72,7 @@ int main(int argc, char** argv) {
         meshes.push_back(mesh_from_parsed_obj(o));
         instances.emplace_back(meshes.back());
     }
+    meshes.back().idxbufs.back().draw_outline = true;
 
     glfwSwapInterval(1);
 

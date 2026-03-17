@@ -23,6 +23,7 @@ struct render_context {
     // Shader program used to render the scene
     gl_obj active_shader = 0;
 
+    gl_obj outline_shader = 0;
     gl_obj diffuse_shader = 0;
     gl_obj uv_shader = 0;
 
@@ -57,4 +58,16 @@ struct render_context {
     void unbind() noexcept;
 
     void set_shader(gl_obj shader, bool force = false) noexcept;
+};
+
+struct ScopedShader {
+    render_context& ctx;
+    gl_obj old_shader;
+    ScopedShader(render_context& ctx, gl_obj new_shader) : ctx(ctx) {
+        old_shader = ctx.active_shader;
+        ctx.set_shader(new_shader);
+    }
+    ~ScopedShader() {
+        ctx.set_shader(old_shader);
+    }
 };

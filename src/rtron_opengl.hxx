@@ -19,6 +19,7 @@ namespace rtron {
         // OpenGL object to bind to GL_ELEMENT_ARRAY_BUFFER
         gl_obj obj = 0;
         bool active = true; // Whether to render this index buffer
+        bool draw_outline = false;
         u32 vertbuf_idx = 0;
         const void* indices = nullptr;
         u32 num_indices = 0;

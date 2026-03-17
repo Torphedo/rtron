@@ -170,12 +170,11 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         // ctx.fbo.set_wireframe(gl_vertbuf.wireframe || ctx.wireframe);
         glBindVertexArray(gl_vertbuf.vao);
         glm::mat4 xform = instance.transform(idxbuf.joint_idx);
-        const glm::mat4 cam_xform = ctx.cam.proj_view();
+        glm::mat4 cam_xform = ctx.cam.proj_view();
 
         glm::mat4 pvm = cam_xform * xform;
 
         glUniformMatrix4fv(ctx.uniform_pvm, 1, GL_FALSE, (float*)&pvm);
-
         glUniformMatrix4fv(ctx.uniform_skin_xforms, instance.skin_pose.size(), GL_FALSE, (float*)instance.skin_pose.data());
 
         // TODO: Textures coupled to Phantom Dust
@@ -209,6 +208,20 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
 #endif
 
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, idxbuf.obj);
+
+        if (idxbuf.draw_outline) {
+            ScopedShader s(ctx, ctx.outline_shader);
+            const bool has_normal = gl_vertbuf.attributes[ATTRIBUTE_NORMAL].exists;
+            if (!has_normal) {
+                xform = glm::scale(xform, glm::vec3(1.1f, 1.1f, 1.1f));
+                pvm = cam_xform * xform;
+                glUniformMatrix4fv(ctx.uniform_pvm, 1, GL_FALSE, (float*)&pvm);
+            }
+
+            glCullFace(GL_FRONT);
+            glDrawElements(index_mode, idxbuf.num_indices, GL_UNSIGNED_SHORT, 0);
+            glCullFace(GL_BACK);
+        }
         glDrawElements(index_mode, idxbuf.num_indices, GL_UNSIGNED_SHORT, 0);
     }
 
