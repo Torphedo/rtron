@@ -25,7 +25,6 @@ struct render_context {
 
     gl_obj diffuse_shader = 0;
     gl_obj uv_shader = 0;
-    gl_obj skinned_shader = 0;
 
     // Uniform locations (to send data to the shader each frame)
 

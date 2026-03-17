@@ -5,9 +5,7 @@
 typedef enum {
     ATTRIBUTE_POSITION,
     ATTRIBUTE_TEXCOORD,
-    ATTRIBUTE_LIGHTMAP_TEXCOORD,
     ATTRIBUTE_NORMAL,
-    ATTRIBUTE_BLENDIDX,
     ATTRIBUTE_WEIGHT,
     ATTRIBUTE_ENUM_MAX,
 }attribute_idx;
@@ -15,12 +13,26 @@ typedef enum {
 static const char* attribute_names[] = {
     "Position",
     "Texture Coordinates",
-    "Lighting Texture Coordinates",
     "Vertex Normal",
-    "Bone Index",
     "Weight",
     "[Invalid]",
 };
+
+#define TEXT_DEFINE_PREFIXED(prefix, name, val) "#define " #prefix #name " " #val "\n"
+
+#define GLSL_VERSION_PREFIX "#version 330 core\n"
+
+// Expands to the string literal "#define ATTRIBUTE_name val\n"
+#define TEXT_DEFINE_ATTRIBUTE(name, val) TEXT_DEFINE_PREFIXED(ATTRIBUTE_, name, val)
+
+// Prepend this to a shader's source code to specify the GLSL version, and
+// define the same enum values as above in the shader
+#define TEXT_SHADER_DEFINE_ATTRIBUTES \
+    GLSL_VERSION_PREFIX               \
+    TEXT_DEFINE_ATTRIBUTE(POSITION, 0)          \
+    TEXT_DEFINE_ATTRIBUTE(TEXCOORD, 1)          \
+    TEXT_DEFINE_ATTRIBUTE(NORMAL, 2)            \
+    TEXT_DEFINE_ATTRIBUTE(WEIGHT, 3)            \
 
 // Vertex attribute data for glVertexAttribPointer()
 typedef struct {

@@ -12,7 +12,6 @@
 
 // GLSL shaders
 #include "shaders/generic.vert.h"
-#include "shaders/skinning.vert.h"
 #include "shaders/diffuse.frag.h"
 #include "shaders/show_uv.frag.h"
 #include "window_bootstrap.hxx"
@@ -35,12 +34,6 @@ render_context::render_context(u32 width, u32 height) noexcept {
     uv_shader = program_compile_src(generic_vert, show_uv_frag);
     if (!shader_link_check(uv_shader)) {
         LOG_MSG(error, "Failed to compile UV shader!\n");
-        return;
-    }
-
-    skinned_shader = program_compile_src(skinning_vert, diffuse_frag);
-    if (!shader_link_check(skinned_shader)) {
-        LOG_MSG(error, "Failed to compile skinned shader!\n");
         return;
     }
 
