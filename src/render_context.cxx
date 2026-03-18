@@ -9,13 +9,14 @@
 
 #include "scope_timer.hxx"
 #include "render_context.hxx"
+#include "window_bootstrap.hxx"
 
 // GLSL shaders
 #include "shaders/generic.vert.h"
 #include "shaders/diffuse.frag.h"
-#include "shaders/outline.frag.h"
 #include "shaders/show_uv.frag.h"
-#include "window_bootstrap.hxx"
+#include "shaders/outline.vert.h"
+#include "shaders/outline.frag.h"
 
 using namespace action;
 
@@ -37,7 +38,7 @@ render_context::render_context(u32 width, u32 height) noexcept {
         LOG_MSG(error, "Failed to compile UV shader!\n");
         return;
     }
-    outline_shader = program_compile_src(generic_vert, outline_frag);
+    outline_shader = program_compile_src(outline_vert, outline_frag);
     if (!shader_link_check(outline_shader)) {
         LOG_MSG(error, "Failed to compile outline shader!\n");
         return;

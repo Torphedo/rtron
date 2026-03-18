@@ -46,6 +46,7 @@ GLFWwindow* startUp(int width, int height) {
     gl_height = mode->height;
     glViewport(0, 0, gl_width, gl_height);
     glEnable(GL_CULL_FACE);
+    glEnable(GL_DEPTH_TEST);
 
     return window;
 }

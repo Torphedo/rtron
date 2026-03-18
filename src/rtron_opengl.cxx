@@ -216,20 +216,20 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
 
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, idxbuf.obj);
 
+        glDrawElements(index_mode, idxbuf.num_indices, GL_UNSIGNED_SHORT, 0);
         if (idxbuf.draw_outline) {
             ScopedShader s(ctx, ctx.outline_shader);
             const bool has_normal = gl_vertbuf.attributes[ATTRIBUTE_NORMAL].exists;
             if (!has_normal) {
                 xform = glm::scale(xform, glm::vec3(1.1f, 1.1f, 1.1f));
                 pvm = cam_xform * xform;
-                glUniformMatrix4fv(ctx.uniform_pvm, 1, GL_FALSE, (float*)&pvm);
             }
+            glUniformMatrix4fv(ctx.uniform_pvm, 1, GL_FALSE, (float*)&pvm);
 
             glCullFace(GL_FRONT);
             glDrawElements(index_mode, idxbuf.num_indices, GL_UNSIGNED_SHORT, 0);
             glCullFace(GL_BACK);
         }
-        glDrawElements(index_mode, idxbuf.num_indices, GL_UNSIGNED_SHORT, 0);
     }
 
     glBindTexture(GL_TEXTURE_2D, 0);
