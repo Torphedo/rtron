@@ -8,11 +8,6 @@
 #include "render_context.hxx"
 #include "attributes.hxx"
 
-/// @brief Dear ImGui menu to edit an attribute
-///
-/// This doesn't call ImGui::Begin()/End(), use it in an existing window.
-void edit_menu(vertex_attribute& attr);
-
 namespace rtron {
     // Static index buffer wrapper
     struct index_buffer {
@@ -40,8 +35,7 @@ namespace rtron {
         gl_obj vbo = 0;
         gl_obj vao = 0;
 
-        // Whether to render this mesh
-        bool active = true;
+        bool active = true; // Whether to render this mesh
         bool wireframe = false;
 
         bool initialized = false;
@@ -58,13 +52,8 @@ namespace rtron {
         /// @param size The size of the vertex buffer
         bool upload_vertex_buf(const void* buf, u32 size) noexcept;
 
-        /// @brief Upload the new vertex format settings to the GPU
-        ///
-        /// Takes whatever's in the current attribute array and sends it to OpenGL.
+        /// @brief Upload the current vertex format settings to OpenGL
         bool apply_attributes() const noexcept;
-
-        /// @brief ImGui menu to edit the mesh properties
-        void edit_menu() noexcept;
     };
 
     struct mesh_instance;
@@ -98,6 +87,4 @@ namespace rtron {
 
         explicit mesh_instance(const rtron::mesh& mesh, glm::mat4 xform = glm::identity<glm::mat4>());
     };
-
-    mesh load_mesh(u32 idx);
 }

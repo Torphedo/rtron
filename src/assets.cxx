@@ -170,14 +170,11 @@ bool load_mesh_from_gltf(const char* path, rtron::mesh& out_mesh) {
         return false;
     }
 
-
+    // Load vertex/index buffers
     if (cgltf_load_buffers(&options, data, path) != cgltf_result_success) {
         cgltf_free(data);
         return false;
     }
-    // cgltf_free(data);
-    // return false;
-
 
     if (data->meshes_count < 1) {
         cgltf_free(data);
