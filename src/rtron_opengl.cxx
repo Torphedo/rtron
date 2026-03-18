@@ -45,6 +45,11 @@ rtron::index_buffer::index_buffer(const void* indices, u32 num_indices)
     glGenBuffers(1, &obj);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, obj);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, num_indices * sizeof(u16), indices, GL_DYNAMIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+}
+
+void rtron::index_buffer::destroy() noexcept {
+    glDeleteBuffers(1, &obj);
 }
 
 /* === Static vertex buffer implementation === */
@@ -76,9 +81,6 @@ bool rtron::vertex_buffer::setup() noexcept {
 }
 
 void rtron::vertex_buffer::destroy() noexcept {
-    glBindVertexArray(0);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
     glDeleteVertexArrays(1, &vao);
     glDeleteBuffers(1, &vbo);
 }
@@ -238,8 +240,8 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
 }
 
 void rtron::mesh::destroy() noexcept {
-    for (auto& idxbuf : idxbufs) {
-        glDeleteBuffers(1, &idxbuf.obj);
+    for (index_buffer& idxbuf : idxbufs) {
+        idxbuf.destroy();
     }
 
     for (vertex_buffer& vertbuf : gl_vertbufs) {

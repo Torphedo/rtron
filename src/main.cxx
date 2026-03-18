@@ -9,23 +9,6 @@
 #include "window_bootstrap.hxx"
 #include "assets.hxx"
 
-glm::vec3 positions[] = {
-    glm::vec3(10.3, 10.3, 1),
-    glm::vec3(200.2, 100.2, 1),
-    glm::vec3(10.5, 100.2, 1),
-};
-
-u16 indices[] = {
-    0, 1, 2,
-};
-
-parsed_obj obj = {
-    .vert_count = ARRAY_SIZE(positions),
-    .idx_count = ARRAY_SIZE(indices),
-    .indices = indices,
-    .positions = positions,
-};
-
 rtron::mesh mesh_from_parsed_obj(const parsed_obj& o) {
     rtron::vertex_buffer vbuf;
     vbuf.vertex_size = 12;
@@ -54,9 +37,6 @@ int main(int argc, char** argv) {
 
     std::list<rtron::mesh> meshes;
     std::vector<rtron::mesh_instance> instances;
-
-    meshes.push_back(mesh_from_parsed_obj(obj));
-    instances.emplace_back(meshes.back());
 
     for (u32 i = 1; i < argc; i++) {
         const char* path = argv[i];

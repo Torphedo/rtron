@@ -27,6 +27,7 @@ namespace rtron {
 
         index_buffer() = default;
         index_buffer(const void* indices, u32 buf_size);
+        void destroy() noexcept;
     };
 
     // Static vertex buffer wrapper
