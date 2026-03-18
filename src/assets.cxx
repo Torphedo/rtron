@@ -162,23 +162,53 @@ static attribute_idx map_attribute(cgltf_attribute_type type) {
     }
 }
 
+static const char* cgltf_err_messages[cgltf_result_max_enum] = {
+    "Success (not an error)",
+    "Data too short",
+    "Unknown format",
+    "Invalid JSON",
+    "Invalid GLTF",
+    "Invalid options",
+    "File not found",
+    "I/O error",
+    "Out of memory",
+    "Legacy GLTF file",
+};
+
+void cgltf_print_error(cgltf_result res) {
+    if (res >= cgltf_result_max_enum) {
+        LOG_MSG(error, "Invalid CGLTF error code %d\n", res);
+        return;
+    }
+    LOG_MSG(error, "CGLTF error: %s\n", cgltf_err_messages[res]);
+}
+
 bool load_mesh_from_gltf(const char* path, rtron::mesh& out_mesh) {
     cgltf_options options = {};
     cgltf_data* data = nullptr;
 
-    if (cgltf_parse_file(&options, path, &data) != cgltf_result_success) {
+    if (false) {
+    fail:
+        LOG_MSG(error, "Failed to load GLTF file '%s'\n", path);
+        cgltf_free(data);
         return false;
+    }
+
+    cgltf_result res = cgltf_parse_file(&options, path, &data);
+    if (res != cgltf_result_success) {
+        cgltf_print_error(res);
+        goto fail;
     }
 
     // Load vertex/index buffers
-    if (cgltf_load_buffers(&options, data, path) != cgltf_result_success) {
-        cgltf_free(data);
-        return false;
+    res = cgltf_load_buffers(&options, data, path);
+    if (res != cgltf_result_success) {
+        cgltf_print_error(res);
+        goto fail;
     }
 
     if (data->meshes_count < 1) {
-        cgltf_free(data);
-        return false;
+        goto fail;
     }
 
     // We only load the 1st mesh
