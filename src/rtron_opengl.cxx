@@ -65,6 +65,13 @@ bool rtron::vertex_buffer::setup() noexcept {
     }
 
     initialized = true;
+    if (!upload_vertex_buf(buffer, buffer_size)) {
+        return false;
+    }
+    if (!apply_attributes()) {
+        return false;
+    }
+
     return true;
 }
 

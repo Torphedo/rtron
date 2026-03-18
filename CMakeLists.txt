@@ -4,7 +4,7 @@ project(rtron)
 set(CMAKE_CXX_STANDARD 17)
 # Emit a compile_commands.json for use with clangd in LSPs
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE INTERNAL "")
-include_directories("lib/glfw/include" "lib/glm" "lib/glad/include")
+include_directories("lib/glfw/include" "lib/glm" "lib/glad/include" "lib/cgltf")
 add_subdirectory(lib/glfw)
 add_subdirectory(lib/glm)
 

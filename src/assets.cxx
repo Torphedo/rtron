@@ -3,6 +3,12 @@
 #include <cstdio>
 #include <cstdlib>
 
+#define CGLTF_IMPLEMENTATION
+#include <cgltf.h>
+
+#include "data_types.hxx"
+#include "rtron_opengl.hxx"
+
 void obj_get_info(const char* txt, s32& out_vert_count, s32& out_idx_count, bool& out_has_uvs) {
     assert(txt != nullptr);
     u16 vert_count = 0;
@@ -49,6 +55,7 @@ parsed_obj obj_load(const char* text) {
     u16* indices = (u16*)calloc(1, out.idx_count * sizeof(*indices));
     glm::vec3* positions = (glm::vec3*)calloc(1, out.vert_count * sizeof(*positions));
     glm::vec2* texcoords = (glm::vec2*)calloc(1, out.vert_count * sizeof(*texcoords));
+    glm::vec3* normals = (glm::vec3*)calloc(1, out.vert_count * sizeof(*texcoords));
     if (!positions || !indices) {
         free(indices);
         free(positions);
@@ -59,6 +66,7 @@ parsed_obj obj_load(const char* text) {
     u32 idx_i = 0; // Pos in index buffer
     u32 pos_i = 0; // Pos in positions array
     u32 uv_i = 0;  // Pos in UV array
+    u32 normal_i = 0;  // Pos in normal array
     const char* line = text;
     while (*line != 0x00) {
         // Find end of line (NUL or newline)
@@ -104,6 +112,13 @@ parsed_obj obj_load(const char* text) {
                 sscanf(line, "vt %f %f", &uv.x, &uv.y);
                 texcoords[uv_i++] = uv;
             }
+
+            // vn == vertex texture coordinate
+            if (strncmp(line, "vn ", 3) == 0) {
+                glm::vec3 normal = {};
+                sscanf(line, "vn %f %f %f", &normal.x, &normal.y, &normal.z);
+                normals[normal_i++] = normal;
+            }
         }
 
         // Advance to next line
@@ -113,6 +128,176 @@ parsed_obj obj_load(const char* text) {
     out.indices = indices;
     out.positions = positions;
     out.texcoords = texcoords;
+    out.normals = normals;
+
+    if (normal_i == 0) {
+        free(out.normals);
+        out.normals = nullptr;
+    }
 
     return out;
+}
+
+// Convert CGLTF component enum to ours
+static data_type map_component_type(cgltf_component_type t) {
+    switch (t) {
+        case cgltf_component_type_r_8:   return DATA_TYPE_S8;
+        case cgltf_component_type_r_8u:  return DATA_TYPE_U8;
+        case cgltf_component_type_r_16:  return DATA_TYPE_S16;
+        case cgltf_component_type_r_16u: return DATA_TYPE_U16;
+        case cgltf_component_type_r_32u: return DATA_TYPE_U32;
+        case cgltf_component_type_r_32f: return DATA_TYPE_FLOAT;
+        default: return DATA_TYPE_FLOAT;
+    }
+}
+
+// Convert CGLTF attribute enum to ours
+static attribute_idx map_attribute(cgltf_attribute_type type) {
+    switch (type) {
+        case cgltf_attribute_type_position: return ATTRIBUTE_POSITION;
+        case cgltf_attribute_type_normal:   return ATTRIBUTE_NORMAL;
+        case cgltf_attribute_type_texcoord: return ATTRIBUTE_TEXCOORD;
+        case cgltf_attribute_type_weights:  return ATTRIBUTE_WEIGHT;
+        default: return ATTRIBUTE_ENUM_MAX;
+    }
+}
+
+bool load_mesh_from_gltf(const char* path, rtron::mesh& out_mesh) {
+    cgltf_options options = {};
+    cgltf_data* data = nullptr;
+
+    if (cgltf_parse_file(&options, path, &data) != cgltf_result_success) {
+        return false;
+    }
+
+
+    if (cgltf_load_buffers(&options, data, path) != cgltf_result_success) {
+        cgltf_free(data);
+        return false;
+    }
+    // cgltf_free(data);
+    // return false;
+
+
+    if (data->meshes_count < 1) {
+        cgltf_free(data);
+        return false;
+    }
+
+    // We only load the 1st mesh
+    const cgltf_mesh& src_mesh = data->meshes[0];
+    for (size_t p = 0; p < src_mesh.primitives_count; p++) {
+        const cgltf_primitive& prim = src_mesh.primitives[p];
+
+        rtron::vertex_buffer vb = {};
+        rtron::index_buffer ib = {};
+
+        // Detect if we can load without any copying
+        const cgltf_buffer_view* shared_view = nullptr;
+        bool can_zero_copy = true;
+
+        for (auto i = 0; i < prim.attributes_count; i++) {
+            const cgltf_attribute& attr = prim.attributes[i];
+            if (!attr.data || !attr.data->buffer_view) {
+                continue;
+            }
+
+            if (!shared_view) {
+                shared_view = attr.data->buffer_view;
+            }
+            else if (shared_view != attr.data->buffer_view) {
+                can_zero_copy = false;
+            }
+        }
+
+        // Build vertex buffer
+        if (can_zero_copy && shared_view) {
+            vb.buffer = (u8*)shared_view->buffer->data + shared_view->offset;
+            vb.buffer_size = (u32)shared_view->size;
+            vb.vertex_size = (u16)(shared_view->stride ? shared_view->stride : 0);
+        } else {
+            // Interleave fallback
+            const size_t vertex_count = prim.attributes[0].data->count;
+
+            // Compute vertex size by summing all attribute sizes
+            u16 vertex_size = 0;
+            for (auto i = 0; i < prim.attributes_count; i++) {
+                const cgltf_accessor* acc = prim.attributes[i].data;
+                vertex_size += acc->stride;
+            }
+
+            vb.vertex_size = vertex_size;
+            vb.buffer_size = u32(vertex_size * vertex_count);
+
+            u8* buffer = (u8*)calloc(1, vb.buffer_size + vertex_size);
+            if (!buffer) {
+                LOG_MSG(error, "Failed to allocate %d bytes for vertex buffer.\n", vb.buffer_size);
+                continue;
+            }
+
+            // Read each component into our buffer 1 at a time for each vertex
+            for (size_t vertIdx = 0; vertIdx < vertex_count; vertIdx++) {
+                u8* dst = &buffer[vertIdx * vertex_size];
+                u16 offset = 0;
+
+                for (size_t i = 0; i < prim.attributes_count; ++i) {
+                    const cgltf_accessor* acc = prim.attributes[i].data;
+                    const u32 attr_size = cgltf_calc_size(acc->type, acc->component_type);
+                    const u32 comp_count = cgltf_num_components(acc->type);
+
+                    cgltf_accessor_read_float(acc, vertIdx, (float*)(dst + offset), comp_count);
+                    offset += (u16)attr_size;
+                }
+            }
+
+            vb.buffer = buffer;
+        }
+
+        // Fill attribute descriptors
+        u16 running_offset = 0;
+
+        for (size_t i = 0; i < prim.attributes_count; ++i) {
+            const cgltf_attribute& attr = prim.attributes[i];
+            const attribute_idx idx = map_attribute(attr.type);
+            const cgltf_accessor* acc = attr.data;
+            if (idx == ATTRIBUTE_ENUM_MAX) {
+                continue; // Unsupported attribute
+            }
+
+            vertex_attribute& out = vb.attributes[idx];
+            out.exists = true;
+            out.offset = running_offset;
+            out.type = map_component_type(acc->component_type);
+            out.components = cgltf_num_components(acc->type);
+            out.normalized = acc->normalized;
+
+            running_offset += out.components * sizeof_type(out.type);
+        }
+
+        // Copy indices
+        if (prim.indices) {
+            const cgltf_accessor* acc = prim.indices;
+            const cgltf_buffer_view* view = acc->buffer_view;
+            const void* src_idxbuf = (u8*)view->buffer->data + view->offset + acc->offset;
+
+            ib.num_indices = u32(acc->count);
+            const u32 size = ib.num_indices * sizeof(u16);
+            void* idxbuf = malloc(size);
+            if (!idxbuf) {
+                LOG_MSG(error, "Failed to allocate %d bytes for index buffer.\n", size);
+                vb.destroy();
+                continue;
+            }
+            memcpy(idxbuf, src_idxbuf, size);
+            ib = rtron::index_buffer(idxbuf, ib.num_indices);
+            // ib = rtron::index_buffer(src_idxbuf, size);
+        }
+
+        // Store in output
+        out_mesh.gl_vertbufs.push_back(vb);
+        out_mesh.idxbufs.push_back(ib);
+    }
+
+    cgltf_free(data);
+    return true;
 }

@@ -7,3 +7,6 @@
 [submodule "lib/bobtail"]
 	path = lib/bobtail
 	url = https://github.com/torphedo/bobtail
+[submodule "lib/cgltf"]
+	path = lib/cgltf
+	url = https://github.com/jkuhlmann/cgltf

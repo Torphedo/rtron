@@ -28,15 +28,15 @@ parsed_obj obj = {
 
 rtron::mesh mesh_from_parsed_obj(const parsed_obj& o) {
     rtron::vertex_buffer vbuf;
-    vbuf.setup();
     vbuf.vertex_size = 12;
-    vbuf.upload_vertex_buf(o.positions, vbuf.vertex_size * o.vert_count);
     vbuf.attributes[ATTRIBUTE_POSITION] = {
         .type = DATA_TYPE_FLOAT,
         .components = 3,
         .exists = true,
     };
-    vbuf.apply_attributes();
+    vbuf.buffer = o.positions;
+    vbuf.buffer_size = vbuf.vertex_size * o.vert_count;
+    vbuf.setup();
 
     rtron::mesh mesh;
     mesh.idxbufs.emplace_back(o.indices, o.idx_count);
@@ -72,6 +72,15 @@ int main(int argc, char** argv) {
         meshes.push_back(mesh_from_parsed_obj(o));
         instances.emplace_back(meshes.back());
     }
+
+    rtron::mesh gltf_test;
+    load_mesh_from_gltf("Untitled.glb", gltf_test);
+    for (auto& vbuf : gltf_test.gl_vertbufs) {
+        vbuf.setup();
+    }
+    meshes.push_back(gltf_test);
+    instances.emplace_back(meshes.back());
+
     meshes.back().idxbufs.back().draw_outline = true;
 
     glfwSwapInterval(1);
