@@ -41,6 +41,9 @@ glm::vec2 camera::get_cursor_delta(glm::vec2 cursor_pos) noexcept {
 void camera::update(double delta_time) noexcept {
     static glm::vec2 last_scroll = {};
 
+    if (rising_edge(MOUSE_MIDDLE)) {
+        set_mode(camera_mode((mode + 1) % CAMERA_MODE_ENUM_MAX));
+    }
     const glm::vec2 cursor_delta = get_cursor_delta(input.cursor);
     const glm::vec2 scroll_delta = input.scroll - last_scroll;
 

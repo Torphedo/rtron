@@ -67,6 +67,7 @@ int main(int argc, char** argv) {
 
     while (!glfwWindowShouldClose(ctx.window)) {
         action::input_begin_frame(ctx.window);
+        glfwPollEvents();
 
         char title[256] = {0};
         sprintf(title, "RenderTron 9000 [%ux%u]", gl_width, gl_height);
@@ -81,7 +82,6 @@ int main(int argc, char** argv) {
         ctx.unbind();
 
         glfwSwapBuffers(ctx.window);
-        glfwPollEvents();
         action::input_end_frame();
     }
 
