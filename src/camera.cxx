@@ -85,7 +85,7 @@ glm::vec3 camera::facing() const noexcept {
 }
 
 glm::vec3 camera::right() const noexcept {
-    return glm::cross(camera_up, facing());
+    return glm::normalize(glm::cross(camera_up, facing()));
 }
 
 void camera::set_mode(camera_mode new_mode) noexcept {
