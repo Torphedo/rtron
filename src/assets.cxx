@@ -156,6 +156,7 @@ static attribute_idx map_attribute(cgltf_attribute_type type) {
     switch (type) {
         case cgltf_attribute_type_position: return ATTRIBUTE_POSITION;
         case cgltf_attribute_type_normal:   return ATTRIBUTE_NORMAL;
+        case cgltf_attribute_type_tangent:  return ATTRIBUTE_TANGENT;
         case cgltf_attribute_type_texcoord: return ATTRIBUTE_TEXCOORD;
         case cgltf_attribute_type_weights:  return ATTRIBUTE_WEIGHT;
         default: return ATTRIBUTE_ENUM_MAX;

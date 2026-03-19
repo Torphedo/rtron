@@ -6,6 +6,7 @@ typedef enum {
     ATTRIBUTE_POSITION,
     ATTRIBUTE_TEXCOORD,
     ATTRIBUTE_NORMAL,
+    ATTRIBUTE_TANGENT,
     ATTRIBUTE_WEIGHT,
     ATTRIBUTE_ENUM_MAX,
 }attribute_idx;
@@ -14,6 +15,7 @@ static const char* attribute_names[] = {
     "Position",
     "Texture Coordinates",
     "Vertex Normal",
+    "Vertex Tangent",
     "Weight",
     "[Invalid]",
 };
@@ -32,7 +34,8 @@ static const char* attribute_names[] = {
     TEXT_DEFINE_ATTRIBUTE(POSITION, 0)          \
     TEXT_DEFINE_ATTRIBUTE(TEXCOORD, 1)          \
     TEXT_DEFINE_ATTRIBUTE(NORMAL, 2)            \
-    TEXT_DEFINE_ATTRIBUTE(WEIGHT, 3)            \
+    TEXT_DEFINE_ATTRIBUTE(TANGENT, 3)            \
+    TEXT_DEFINE_ATTRIBUTE(WEIGHT, 4)            \
 
 // Vertex attribute data for glVertexAttribPointer()
 typedef struct {

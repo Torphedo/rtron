@@ -5,15 +5,23 @@ TEXT_SHADER_DEFINE_ATTRIBUTES R"(
 layout (location = ATTRIBUTE_POSITION) in vec3 a_pos;
 layout (location = ATTRIBUTE_TEXCOORD) in vec2 a_texcoord;
 layout (location = ATTRIBUTE_NORMAL) in vec3 a_normal;
+layout (location = ATTRIBUTE_TANGENT) in vec3 a_tangent;
 
 uniform mat4 pvm;
-out vec2 texcoord;
-out vec3 normal;
+
+out VS_OUT {
+    vec2 texcoord;
+    vec3 normal;
+    mat3 TBN;
+}vs_out;
 
 void main() {
     gl_Position = pvm * vec4(a_pos, 1.0);
 
-    normal = a_normal;
-    texcoord = a_texcoord;
+    vs_out.normal = a_normal;
+    vs_out.texcoord = a_texcoord;
+
+    vec3 bitangent = cross(a_normal, a_tangent);
+    vs_out.TBN = (mat3(a_tangent, bitangent, a_normal));
 }
 )";
