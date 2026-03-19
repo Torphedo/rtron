@@ -44,7 +44,7 @@ render_context::render_context(u32 width, u32 height) noexcept {
         return;
     }
 
-    set_shader(uv_shader);
+    set_shader(diffuse_shader);
 
     if (wireframe) {
         glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
