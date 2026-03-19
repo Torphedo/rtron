@@ -7,7 +7,7 @@
 #include <common/logging.h>
 #include "action/input.hxx"
 
-#include "scope_timer.hxx"
+#include "util/scope_timer.hxx"
 #include "render_context.hxx"
 #include "window_bootstrap.hxx"
 

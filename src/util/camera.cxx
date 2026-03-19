@@ -1,9 +1,8 @@
+#include "camera.hxx"
 #include <glm/ext/quaternion_trigonometric.hpp>
-
-#include "action/action.hxx"
 #include <common/util.h>
 
-#include "camera.hxx"
+#include <action/action.hxx>
 
 using namespace action;
 

@@ -1,7 +1,7 @@
 #include <glad/glad.h>
 #include "rtron_opengl.hxx"
 
-#include "scope_timer.hxx"
+#include "util/scope_timer.hxx"
 
 /* === Static index buffer implementation === */
 

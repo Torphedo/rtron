@@ -16,7 +16,7 @@ struct camera {
     glm::vec3 pos = {}; // Position of the viewer
     glm::quat orbit_angles = glm::identity<glm::quat>();
     float radius = 30.0f;
-    float move_speed = 15.0f;
+    float move_speed = 2.0f;
     float mouse_sens = 0.015f;
     glm::vec2 last_cursor = {};
 

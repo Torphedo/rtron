@@ -3,8 +3,8 @@
 #include <GLFW/glfw3.h>
 #include <common/int.h>
 
-#include "camera.hxx"
-#include "framebuffer.hxx"
+#include "util/camera.hxx"
+#include "util/framebuffer.hxx"
 
 static const double FRAMETIME_24FPS = 1.0 / 24.0;
 
