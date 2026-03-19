@@ -34,6 +34,8 @@ namespace rtron {
         const void* buffer = nullptr;
         gl_obj vbo = 0;
         gl_obj vao = 0;
+        gl_obj color_texture = 0;
+        gl_obj normal_texture = 0;
 
         bool active = true; // Whether to render this mesh
         bool wireframe = false;

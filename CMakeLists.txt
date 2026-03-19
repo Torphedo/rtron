@@ -4,11 +4,14 @@ project(rtron)
 set(CMAKE_CXX_STANDARD 17)
 # Emit a compile_commands.json for use with clangd in LSPs
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE INTERNAL "")
-include_directories(src lib/glm lib/glad/include lib/cgltf)
+include_directories(src lib lib/glm lib/glad/include lib/cgltf)
 add_subdirectory(lib/glfw)
 
 set(BOBTAIL_OPENGL ON)
 add_subdirectory(lib/bobtail)
+
+add_library(cgltf STATIC lib/cgltf.c)
+add_library(stb STATIC lib/stb.c)
 
 add_executable(rtron
     src/main.cxx
@@ -26,4 +29,4 @@ add_executable(rtron
     lib/glad/src/glad.c
 )
 
-target_link_libraries(rtron PRIVATE glm glfw bobtail)
+target_link_libraries(rtron PRIVATE glm glfw bobtail cgltf stb)

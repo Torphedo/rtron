@@ -3,8 +3,8 @@
 #include <cstdio>
 #include <cstdlib>
 
-#define CGLTF_IMPLEMENTATION
 #include <cgltf.h>
+#include <stb_image.h>
 
 #include "data_types.hxx"
 #include "rtron_opengl.hxx"
@@ -183,7 +183,46 @@ void cgltf_print_error(cgltf_result res) {
     LOG_MSG(error, "CGLTF error: %s\n", cgltf_err_messages[res]);
 }
 
-bool load_mesh_from_gltf(const char* path, rtron::mesh& out_mesh) {
+gl_obj load_cgltf_texture(const cgltf_texture& tex) {
+    const auto* image = tex.image;
+    const char* mime_type = tex.image->mime_type;
+    const auto* buffer = image->buffer_view->buffer;
+    const stbi_uc* data = (u8*)buffer->data + image->buffer_view->offset;
+    if (strcmp(mime_type, "image/png") == 0) {
+        int x, y, channels;
+        void* decoded = stbi_load_from_memory(data, image->buffer_view->size, &x, &y, &channels, 0);
+
+        gl_obj out;
+        glGenTextures(1, &out);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, out);
+
+        u32 gl_format = GL_RED;
+        switch (channels) {
+        case 2:
+            gl_format = GL_RG;
+            break;
+        case 3:
+            gl_format = GL_RGB;
+            break;
+        case 4:
+            gl_format = GL_RGBA;
+            break;
+        default:
+            break;
+        }
+
+        // Upload to GPU & free CPU buffer
+        glTexImage2D(GL_TEXTURE_2D, 0, gl_format, x, y, 0, gl_format, GL_UNSIGNED_BYTE, decoded);
+        glGenerateMipmap(GL_TEXTURE_2D);
+        free(decoded);
+        return out;
+    }
+
+    return 0;
+}
+
+bool load_mesh_from_gltf(const char* path, rtron::mesh& out_mesh, render_context& ctx) {
     cgltf_options options = {};
     cgltf_data* data = nullptr;
 
@@ -215,6 +254,7 @@ bool load_mesh_from_gltf(const char* path, rtron::mesh& out_mesh) {
     const cgltf_mesh& src_mesh = data->meshes[0];
     for (size_t p = 0; p < src_mesh.primitives_count; p++) {
         const cgltf_primitive& prim = src_mesh.primitives[p];
+        const cgltf_material* mat = prim.material;
 
         rtron::vertex_buffer vb = {};
         rtron::index_buffer ib = {};
@@ -318,6 +358,18 @@ bool load_mesh_from_gltf(const char* path, rtron::mesh& out_mesh) {
             memcpy(idxbuf, src_idxbuf, size);
             ib = rtron::index_buffer(idxbuf, ib.num_indices);
             // ib = rtron::index_buffer(src_idxbuf, size);
+        }
+
+        if (mat->has_pbr_metallic_roughness) {
+            const auto& base_pbr = mat->pbr_metallic_roughness;
+            const auto& base_color = base_pbr.base_color_texture;
+            const auto& normal = mat->normal_texture;
+
+            gl_obj tex = load_cgltf_texture(*base_color.texture);
+            vb.color_texture = ctx.add_texture(tex);
+
+            gl_obj normal_tex = load_cgltf_texture(*normal.texture);
+            vb.normal_texture = ctx.add_texture(normal_tex);
         }
 
         // Store in output

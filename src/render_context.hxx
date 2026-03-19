@@ -20,6 +20,11 @@ struct render_context {
     u32 anim_id = 0;
     float anim_frame = 0.0f;
 
+private:
+    u32 cur_tex_id = 1;
+public:
+    std::unordered_map<u32, gl_obj> textures;
+
     // Shader program used to render the scene
     gl_obj active_shader = 0;
 
@@ -58,6 +63,15 @@ struct render_context {
     void unbind() noexcept;
 
     void set_shader(gl_obj shader, bool force = false) noexcept;
+
+    u32 add_texture(gl_obj tex) {
+        if (tex != 0) {
+            const u32 id = cur_tex_id;
+            textures[cur_tex_id++] = tex;
+            return id;
+        }
+        return 0;
+    }
 };
 
 struct ScopedShader {

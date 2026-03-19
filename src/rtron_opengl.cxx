@@ -121,6 +121,12 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         glUniformMatrix4fv(ctx.uniform_pvm, 1, GL_FALSE, (float*)&pvm);
         glUniformMatrix4fv(ctx.uniform_skin_xforms, instance.skin_pose.size(), GL_FALSE, (float*)instance.skin_pose.data());
 
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, ctx.textures[gl_vertbuf.color_texture]);
+
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, ctx.textures[gl_vertbuf.normal_texture]);
+
         // Draw normally
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, idxbuf.obj);
         glDrawElements(index_mode, idxbuf.num_indices, GL_UNSIGNED_SHORT, 0);

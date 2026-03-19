@@ -14,5 +14,6 @@ void main() {
     gl_Position = pvm * vec4(a_pos, 1.0);
 
     normal = a_normal;
+    texcoord = a_texcoord;
 }
 )";

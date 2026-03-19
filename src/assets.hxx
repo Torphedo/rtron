@@ -23,5 +23,6 @@ parsed_obj obj_load(const char* text);
 /// Load a model from a GLTF/GLB file
 /// @param path The path of the file on disk
 /// @param out_mesh The mesh to initialize from the file
+/// @param ctx The rendering context to load textures into
 /// @return Whether the loading succeeded
-bool load_mesh_from_gltf(const char* path, rtron::mesh& out_mesh);
+bool load_mesh_from_gltf(const char* path, rtron::mesh& out_mesh, render_context& ctx);
