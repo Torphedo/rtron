@@ -132,7 +132,7 @@ glm::mat4 camera::proj_view() const noexcept {
     // Projection matrix
     glm::mat4 projection = {0};
     const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
-    projection = glm::perspectiveFovRH_NO(glm::radians(70.0f), float(mode->width), float(mode->height), 0.1f, 1000.0f);
+    projection = glm::perspectiveFovRH_NO(glm::radians(70.0f), float(mode->width), float(mode->height), 0.01f, 1000.0f);
 
     // Camera matrix
     const glm::mat4 view = view_matrix();
