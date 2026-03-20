@@ -53,13 +53,7 @@ int main(int argc, char** argv) {
         instances.emplace_back(meshes.back());
     }
 
-    rtron::mesh gltf_test;
-    load_mesh_from_gltf("Untitled.glb", gltf_test);
-    for (auto& vbuf : gltf_test.gl_vertbufs) {
-        vbuf.setup();
-    }
-    meshes.push_back(gltf_test);
-    instances.emplace_back(meshes.back());
+    load_mesh_from_gltf("OPFPLuffyDressRosa.glb", meshes, instances, ctx);
 
     meshes.back().idxbufs.back().draw_outline = true;
 

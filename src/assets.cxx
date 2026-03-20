@@ -223,76 +223,50 @@ gl_obj load_cgltf_texture(const cgltf_texture& tex) {
         return out;
     }
 
-    assert(false);
+    LOG_MSG(error, "Unsupported texture format '%s'\n", mime_type);
+    assert(false && "Programmer error: unsupported texture format");
     return 0;
 }
 
 bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, render_context& ctx) {
     const cgltf_material* mat = prim.material;
-
     rtron::vertex_buffer vb = {};
     rtron::index_buffer ib = {};
 
-    // Detect if we can load without any copying
-    const cgltf_buffer_view* shared_view = nullptr;
-    bool can_zero_copy = true;
-
+    // Compute vertex size by summing all attribute sizes
+    u16 vertex_size = 0;
     for (auto i = 0; i < prim.attributes_count; i++) {
-        const cgltf_attribute& attr = prim.attributes[i];
-        if (!attr.data || !attr.data->buffer_view) {
-            continue;
-        }
-
-        if (!shared_view) {
-            shared_view = attr.data->buffer_view;
-        }
-        else if (shared_view != attr.data->buffer_view) {
-            can_zero_copy = false;
-        }
+        const cgltf_accessor* acc = prim.attributes[i].data;
+        vertex_size += acc->stride;
     }
 
     // Build vertex buffer
-    if (can_zero_copy && shared_view) {
-        vb.buffer = (u8*)shared_view->buffer->data + shared_view->offset;
-        vb.buffer_size = (u32)shared_view->size;
-        vb.vertex_size = (u16)(shared_view->stride ? shared_view->stride : 0);
-    } else {
-        // Interleave fallback
-        const size_t vertex_count = prim.attributes[0].data->count;
+    const size_t vertex_count = prim.attributes[0].data->count;
+    vb.vertex_size = vertex_size;
+    vb.buffer_size = u32(vertex_size * vertex_count);
 
-        // Compute vertex size by summing all attribute sizes
-        u16 vertex_size = 0;
-        for (auto i = 0; i < prim.attributes_count; i++) {
-            const cgltf_accessor* acc = prim.attributes[i].data;
-            vertex_size += acc->stride;
-        }
-
-        vb.vertex_size = vertex_size;
-        vb.buffer_size = u32(vertex_size * vertex_count);
-
-        u8* buffer = (u8*)calloc(1, vb.buffer_size + vertex_size);
-        if (!buffer) {
-            LOG_MSG(error, "Failed to allocate %d bytes for vertex buffer.\n", vb.buffer_size);
-            return false;
-        }
-
-        // Read each component into our buffer 1 at a time for each vertex
-        for (size_t vertIdx = 0; vertIdx < vertex_count; vertIdx++) {
-            u8* dst = &buffer[vertIdx * vertex_size];
-            u16 offset = 0;
-
-            for (size_t i = 0; i < prim.attributes_count; ++i) {
-                const cgltf_accessor* acc = prim.attributes[i].data;
-                const u32 attr_size = cgltf_calc_size(acc->type, acc->component_type);
-                const u32 comp_count = cgltf_num_components(acc->type);
-
-                cgltf_accessor_read_float(acc, vertIdx, (float*)(dst + offset), comp_count);
-                offset += (u16)attr_size;
-            }
-        }
-
-        vb.buffer = buffer;
+    u8* buffer = (u8*)calloc(1, vb.buffer_size + vertex_size);
+    if (!buffer) {
+        LOG_MSG(error, "Failed to allocate %d bytes for vertex buffer.\n", vb.buffer_size);
+        return false;
     }
+
+    // Read each component into our buffer 1 at a time for each vertex
+    for (size_t vertIdx = 0; vertIdx < vertex_count; vertIdx++) {
+        u8* dst = &buffer[vertIdx * vertex_size];
+        u16 offset = 0;
+
+        for (size_t i = 0; i < prim.attributes_count; ++i) {
+            const cgltf_accessor* acc = prim.attributes[i].data;
+            const u32 attr_size = cgltf_calc_size(acc->type, acc->component_type);
+            const u32 comp_count = cgltf_num_components(acc->type);
+
+            cgltf_accessor_read_float(acc, vertIdx, (float*)(dst + offset), comp_count);
+            offset += (u16)attr_size;
+        }
+    }
+
+    vb.buffer = buffer;
 
     // Fill attribute descriptors
     u16 running_offset = 0;
@@ -360,7 +334,7 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
     return true;
 }
 
-bool load_mesh_from_gltf(const char* path, rtron::mesh& out_mesh, render_context& ctx) {
+bool load_mesh_from_gltf(const char* path, std::list<rtron::mesh>& out, std::vector<rtron::mesh_instance>& out_instances, render_context& ctx) {
     cgltf_options options = {};
     cgltf_data* data = nullptr;
 
@@ -388,13 +362,25 @@ bool load_mesh_from_gltf(const char* path, rtron::mesh& out_mesh, render_context
         goto fail;
     }
 
-    // We only load the 1st mesh
-    for (size_t i = 0; i < data->meshes_count; i++) {
-        const cgltf_mesh& src_mesh = data->meshes[i];
+    for (size_t i = 0; i < data->nodes_count; i++) {
+        const cgltf_node& node = data->nodes[i];
+        if (!node.mesh) {
+            continue;
+        }
+
+        const cgltf_mesh& src_mesh = *node.mesh;
+
+        rtron::mesh& new_mesh = out.emplace_back();
         for (size_t p = 0; p < src_mesh.primitives_count; p++) {
             const cgltf_primitive& prim = src_mesh.primitives[p];
-            load_primitive_cgltf(prim, out_mesh, ctx);
+            load_primitive_cgltf(prim, new_mesh, ctx);
         }
+
+        for (auto& vbuf : new_mesh.gl_vertbufs) {
+            vbuf.setup();
+        }
+
+        out_instances.emplace_back(new_mesh);
     }
 
     cgltf_free(data);
