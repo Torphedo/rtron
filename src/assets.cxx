@@ -252,23 +252,6 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
         return false;
     }
 
-    // Read each component into our buffer 1 at a time for each vertex
-    for (size_t vertIdx = 0; vertIdx < vertex_count; vertIdx++) {
-        u8* dst = &buffer[vertIdx * vertex_size];
-        u16 offset = 0;
-
-        for (size_t i = 0; i < prim.attributes_count; ++i) {
-            const cgltf_accessor* acc = prim.attributes[i].data;
-            const u32 attr_size = cgltf_calc_size(acc->type, acc->component_type);
-            const u32 comp_count = cgltf_num_components(acc->type);
-
-            cgltf_accessor_read_float(acc, vertIdx, (float*)(dst + offset), comp_count);
-            offset += (u16)attr_size;
-        }
-    }
-
-    vb.buffer = buffer;
-
     // Fill attribute descriptors
     u16 running_offset = 0;
 
@@ -279,6 +262,7 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
         if (idx == ATTRIBUTE_ENUM_MAX) {
             continue; // Unsupported attribute
         }
+
         if (vb.attributes[idx].exists) {
             continue; // This is a second instance of an attribute we aleady know about
         }
@@ -286,12 +270,47 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
         vertex_attribute& out = vb.attributes[idx];
         out.exists = true;
         out.offset = running_offset;
-        out.type = map_component_type(acc->component_type);
         out.components = cgltf_num_components(acc->type);
         out.normalized = acc->normalized;
 
-        running_offset += cgltf_calc_size(acc->type, acc->component_type);
+        // CGLTF wants to convert everything to f32/u32 and doesn't have an
+        // easy way to do a direct native format copy.
+        // TODO: Do this with memcpy() or something and keep original attribute format
+        // out.type = map_component_type(acc->component_type);
+        if (acc->component_type == cgltf_component_type_r_32f) {
+            out.type = DATA_TYPE_FLOAT;
+        } else {
+            out.type = DATA_TYPE_U32;
+        }
+
+        running_offset += sizeof_type(out.type) * out.components;
     }
+
+    // Read each component into our buffer 1 at a time for each vertex
+    for (size_t vertIdx = 0; vertIdx < vertex_count; vertIdx++) {
+        u8* dst = &buffer[vertIdx * vertex_size];
+
+        for (size_t i = 0; i < prim.attributes_count; ++i) {
+            const cgltf_attribute& attr = prim.attributes[i];
+            const cgltf_accessor* acc = attr.data;
+            const u32 comp_count = cgltf_num_components(acc->type);
+
+            const vertex_attribute native_attr = vb.attributes[map_attribute(attr.type)];
+            if (!native_attr.exists) {
+                continue;
+            }
+
+            const u32 offset = native_attr.offset;
+            if (native_attr.type != DATA_TYPE_FLOAT) {
+                const u32 comp_size = sizeof_type(native_attr.type) * native_attr.components;
+                cgltf_accessor_read_uint(acc, vertIdx, (u32*)(dst + offset), comp_size);
+            } else {
+                cgltf_accessor_read_float(acc, vertIdx, (float*)(dst + offset), comp_count);
+            }
+        }
+    }
+
+    vb.buffer = buffer;
 
     // Copy indices
     if (prim.indices) {
