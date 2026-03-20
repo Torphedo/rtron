@@ -70,7 +70,9 @@ int main(int argc, char** argv) {
         ctx.update(ctx.window);
 
         ctx.bind();
-        for (const rtron::mesh_instance& inst : instances) {
+        for (rtron::mesh_instance& inst : instances) {
+            inst.update_animation(0, ctx.delta_time);
+            inst.update_skinning(0, ctx.delta_time);
             inst.render(ctx);
         }
         ctx.unbind();

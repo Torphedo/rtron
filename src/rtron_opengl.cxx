@@ -176,35 +176,44 @@ glm::mat4 rtron::mesh_instance::transform(u32 joint_idx) const noexcept {
 
 void rtron::mesh_instance::update_animation(u32 anim_id, float delta_time) noexcept {
     scope_timer timer("instanceUpdateAnimation", true);
+    const u32 joint_count = mesh.inv_bind_pose.size();
 
-    // TODO: Coupled to Phantom Dust
-#if 0
-    const chunk_armature* skel = mesh.chunks.skel_chunk;
-    anim_pose.resize(skel->joint_count);
-
-    anim_frame += delta_time / FRAMETIME_24FPS;
-    for (u32 i{}; i < skel->joint_count; i++) {
-        anim_pose[i] = alr.joint_final_xform(skel, anim_id, i, anim_frame);
+    anim_pose.clear();
+    for (u32 i{}; i < joint_count; i++) {
+        anim_pose.emplace_back(glm::identity<glm::mat4>());
+        if (i == 4) {
+            const float angle = glm::radians(95.0f);
+            auto temp = glm::rotate(glm::identity<glm::mat4>(), angle, glm::vec3(0, 1, 0));
+            // auto temp = glm::translate(glm::identity<glm::mat4>(), glm::vec3(0, 10, 0));
+            anim_pose.back() *= temp;
+        }
     }
-#endif
 }
 
 void rtron::mesh_instance::update_skinning(u32 anim_id, float delta_time) noexcept {
     scope_timer timer("instanceUpdateSkinning", true);
     skin_pose.clear();
-    for (const auto& m : mesh.bind_pose) {
-        skin_pose.emplace_back(m);
+#if 0 // I think this is a holdover from Phantom Dust - torf
+    for (const auto& m : mesh.inv_bind_pose) {
+        skin_pose.emplace_back(glm::inverse(m));
     }
+#endif
 
     // The skinning matrix transforms a vertex from the bind pose to the
     // animated pose. The animation pose transform goes from the origin to the
     // bone's animated position.
-    // In a skinned mesh, the vertices are already in the bind pose (T-pose),
-    // not the origin. So, we invert the bind pose to make their coordinates
-    // relative to the bone (aka. skin space) before applying the animation pose.
-    for (u32 i{}; i < mesh.joint_count; i++) {
-        const glm::mat4 inv_bind = glm::inverse(mesh.bind_pose[i]);
-        const glm::mat4 skin = anim_pose[i] * inv_bind;
+    // In a skinned mesh, the vertices are already in the bind pose (T-pose).
+    // So, we use the inverse bind pose to make the vertices relative to the
+    // bone (put them in skin space) before applying the animation pose.
+    for (u32 i{}; i < mesh.inv_bind_pose.size(); i++) {
+        const glm::mat4 inv_bind = mesh.inv_bind_pose[i];
+        const glm::mat4 bind = glm::inverse(inv_bind);
+        const glm::mat4 anim = anim_pose[i];
+
+        // - Move vertices relative to bone
+        // - Apply animation in bone's local space
+        // - Move back to local (model) space
+        const glm::mat4 skin = bind * anim * inv_bind;
         skin_pose.push_back(skin);
     }
 }

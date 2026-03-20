@@ -396,6 +396,19 @@ bool load_mesh_from_gltf(const char* path, std::list<rtron::mesh>& out, std::vec
             load_primitive_cgltf(prim, new_mesh, ctx);
         }
 
+        // Read inverse bind matrices from the skin
+        const auto* acc = node.skin->inverse_bind_matrices;
+        assert(acc->type == cgltf_type_mat4 && "Skeleton inverse bind matrix is not a matrix!");
+        const auto& view = acc->buffer_view;
+        const glm::mat4* matrix_buf = (glm::mat4*)((u8*)view->buffer->data + view->offset + acc->offset);
+
+        new_mesh.inv_bind_pose.resize(node.skin->joints_count);
+        for (auto j = 0; j < node.skin->joints_count; j++) {
+            // new_mesh.inv_bind_pose.emplace_back(matrix_buf[i]);
+            const glm::mat4* buf = new_mesh.inv_bind_pose.data();
+            cgltf_accessor_read_float(acc, j, (float*)(buf + j), sizeof(*data));
+        }
+
         for (auto& vbuf : new_mesh.gl_vertbufs) {
             vbuf.setup();
         }

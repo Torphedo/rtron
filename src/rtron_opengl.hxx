@@ -63,8 +63,7 @@ namespace rtron {
     struct mesh {
         std::vector<vertex_buffer> gl_vertbufs;
         std::vector<index_buffer> idxbufs;
-        std::vector<glm::mat4> bind_pose;
-        u32 joint_count = 0;
+        std::vector<glm::mat4> inv_bind_pose;
         bool active = true; // Whether to render this mesh
         u32 index_mode = GL_TRIANGLES;
 
