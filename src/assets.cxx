@@ -159,6 +159,7 @@ static attribute_idx map_attribute(cgltf_attribute_type type) {
         case cgltf_attribute_type_tangent:  return ATTRIBUTE_TANGENT;
         case cgltf_attribute_type_texcoord: return ATTRIBUTE_TEXCOORD;
         case cgltf_attribute_type_weights:  return ATTRIBUTE_WEIGHT;
+        case cgltf_attribute_type_joints:  return ATTRIBUTE_JOINT;
         default: return ATTRIBUTE_ENUM_MAX;
     }
 }
