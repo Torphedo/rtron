@@ -189,7 +189,10 @@ gl_obj load_cgltf_texture(const cgltf_texture& tex) {
     const char* mime_type = tex.image->mime_type;
     const auto* buffer = image->buffer_view->buffer;
     const stbi_uc* data = (u8*)buffer->data + image->buffer_view->offset;
-    if (strcmp(mime_type, "image/png") == 0) {
+    const bool png = (strcmp(mime_type, "image/png") == 0);
+    const bool jpeg = (strcmp(mime_type, "image/jpeg") == 0);
+
+    if (png || jpeg) {
         int x, y, channels;
         void* decoded = stbi_load_from_memory(data, image->buffer_view->size, &x, &y, &channels, 0);
 
@@ -220,6 +223,7 @@ gl_obj load_cgltf_texture(const cgltf_texture& tex) {
         return out;
     }
 
+    assert(false);
     return 0;
 }
 
@@ -300,6 +304,9 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
         if (idx == ATTRIBUTE_ENUM_MAX) {
             continue; // Unsupported attribute
         }
+        if (vb.attributes[idx].exists) {
+            continue; // This is a second instance of an attribute we aleady know about
+        }
 
         vertex_attribute& out = vb.attributes[idx];
         out.exists = true;
@@ -308,7 +315,7 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
         out.components = cgltf_num_components(acc->type);
         out.normalized = acc->normalized;
 
-        running_offset += out.components * sizeof_type(out.type);
+        running_offset += cgltf_calc_size(acc->type, acc->component_type);
     }
 
     // Copy indices
@@ -335,11 +342,15 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
         const auto& base_color = base_pbr.base_color_texture;
         const auto& normal = mat->normal_texture;
 
-        gl_obj tex = load_cgltf_texture(*base_color.texture);
-        vb.color_texture = ctx.add_texture(tex);
+        if (base_color.texture) {
+            gl_obj tex = load_cgltf_texture(*base_color.texture);
+            vb.color_texture = ctx.add_texture(tex);
+        }
 
-        gl_obj normal_tex = load_cgltf_texture(*normal.texture);
-        vb.normal_texture = ctx.add_texture(normal_tex);
+        if (normal.texture) {
+            gl_obj normal_tex = load_cgltf_texture(*normal.texture);
+            vb.normal_texture = ctx.add_texture(normal_tex);
+        }
     }
 
     // Store in output
