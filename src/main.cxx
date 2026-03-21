@@ -26,6 +26,7 @@ void do_all_render_passes(render_context& ctx, canvas_map& map, std::vector<rtro
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
     // Fill *only* the stencil buffer where the portal planes are
+    glEnable(GL_STENCIL_TEST);
     portal_start_stenciling();
     const glm::mat4 proj_view = ctx.cam.proj_view();
     for (portaldef& portal : ctx.portals) {
@@ -37,13 +38,14 @@ void do_all_render_passes(render_context& ctx, canvas_map& map, std::vector<rtro
     }
     portal_stop_stenciling();
 
-    // Draw everywhere but the portal planes, without any stencil writes
-    glStencilFunc(GL_NOTEQUAL, 0xFF, 0xFF);
-    glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+    // Draw the scene normally
+    glDisable(GL_STENCIL_TEST);
     render_scene(ctx, map, instances, glm::identity<glm::mat4>());
 
     // Draw portal contents
+    glEnable(GL_STENCIL_TEST);
     glStencilFunc(GL_EQUAL, 0xFF, 0xFF);
+    glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
     for (portaldef& portal : ctx.portals) {
         // Fill the stencil buffer where the portal plane is
         const portal_endpoint& source = portal.source;
