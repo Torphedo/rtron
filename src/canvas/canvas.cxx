@@ -36,7 +36,7 @@ void render_map(const canvas_map& map, const camera& cam, const render_context& 
             glBindVertexArray(map.cube_vao);
             glUniform3f(map.u_box_color, mat.color.r, mat.color.g, mat.color.b);
             glUniformMatrix4fv(map.u_box_pvm, 1, GL_FALSE, (float*)&pvm);
-            glDrawArrays(GL_TRIANGLES, 0, 36);
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 14);
         } else {
             assert(false && "Unsupported material!");
         }

@@ -43,6 +43,7 @@ int main(int argc, char** argv) {
         init_map(map);
         canvas_material& mat = map.materials.emplace_back();
         mat.color = glm::vec3(1, 0, 0);
+        mat.type = MATERIAL_COLOR;
         brushdef& brush = map.brushes.emplace_back();
         brush.extent = glm::vec3(3, 5, 2);
     }
