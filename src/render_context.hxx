@@ -20,22 +20,20 @@ struct render_context {
     u32 anim_id = 0;
     float anim_frame = 0.0f;
 
-private:
-    u32 cur_tex_id = 1;
-public:
     std::unordered_map<u32, gl_obj> textures;
 
     // Shader program used to render the scene
     gl_obj active_shader = 0;
 
+    // Other available shaders
     gl_obj outline_shader = 0;
     gl_obj diffuse_shader = 0;
     gl_obj uv_shader = 0;
 
-    // Primitive rendering
-    gl_obj primitive_vao;
+    // Primitive rendering shaders
     gl_obj cube_shader;
     gl_obj plane_shader;
+    gl_obj primitive_vao;
 
     // Uniform locations (to send data to the shader each frame)
     gl_obj uniform_skin_xforms = 0; // Skinning matrix array
@@ -67,9 +65,24 @@ public:
     void bind() noexcept;
     void unbind() noexcept;
 
+    /// @brief Set a specific shader as active
+    /// @param shader The shader to bind
+    /// @param force Always rebind the shader, even if it's already supposed to be active
     void set_shader(gl_obj shader, bool force = false) noexcept;
 
+    /// Draw a cube / rectangular prism
+    /// @param origin The origin of the primitive
+    /// @param extent The X/Y/Z scale to apply
+    /// @param color The solid color to render the primitive with
+    /// @param proj_view Your camera transform
     void draw_cube(glm::vec3 origin, glm::vec3 extent, glm::vec3 color, glm::mat4 proj_view) noexcept;
+
+    /// Draw a 2D plane
+    /// @param origin The origin of the primitive
+    /// @param extent The X/Y scale to apply
+    /// @param normal The direction the plane should face
+    /// @param color The solid color to render the primitive with
+    /// @param proj_view Your camera transform
     void draw_plane(glm::vec3 origin, glm::vec2 extent, glm::vec3 normal, glm::vec3 color, glm::mat4 proj_view) noexcept;
 
     u32 add_texture(gl_obj tex) {
@@ -82,6 +95,7 @@ public:
     }
 
 private:
+    u32 cur_tex_id = 1;
     void invoke_primitive_shader(gl_obj shader, gl_obj vao, glm::vec3 color, glm::mat4 pvm, u32 index_count);
 };
 
