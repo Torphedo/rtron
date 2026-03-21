@@ -44,11 +44,6 @@ struct canvas_map {
     u32 magic;
     u16 version;
 
-    gl_obj cube_vao;
-
-    gl_obj solid_box_shader;
-    gl_obj u_box_pvm;
-    gl_obj u_box_color;
     std::vector<canvas_material> materials;
     std::vector<brushdef> brushes;
 };

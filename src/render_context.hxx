@@ -5,6 +5,7 @@
 
 #include "util/camera.hxx"
 #include "util/framebuffer.hxx"
+#include "primitives.hxx"
 
 static const double FRAMETIME_24FPS = 1.0 / 24.0;
 
@@ -24,6 +25,7 @@ private:
     u32 cur_tex_id = 1;
 public:
     std::unordered_map<u32, gl_obj> textures;
+    primitive_renderer primitives;
 
     // Shader program used to render the scene
     gl_obj active_shader = 0;

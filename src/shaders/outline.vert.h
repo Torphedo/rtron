@@ -8,7 +8,7 @@ layout (location = ATTRIBUTE_NORMAL) in vec3 a_normal;
 uniform mat4 pvm;
 
 void main() {
-    const float shellSize = 0.01;
+    const float shellSize = 0.005;
     vec4 pos = vec4(a_pos + (a_normal * shellSize), 1.0);
     gl_Position = pvm * pos;
 }

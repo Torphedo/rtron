@@ -43,6 +43,7 @@ render_context::render_context(u32 width, u32 height) noexcept {
         LOG_MSG(error, "Failed to compile outline shader!\n");
         return;
     }
+    primitives.init();
 
     set_shader(diffuse_shader);
 

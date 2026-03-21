@@ -28,6 +28,7 @@ add_executable(rtron
     src/util/framebuffer.cxx
     lib/glad/src/glad.c
     src/canvas/canvas.cxx
+    src/primitives.cxx
 )
 
 target_link_libraries(rtron PRIVATE glm glfw bobtail cgltf stb)
