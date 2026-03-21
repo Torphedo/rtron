@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
     {
         portaldef& p = ctx.portals.emplace_back();
         p.source.pos = glm::vec3(3, 5, 0);
-        p.target.pos = glm::vec3(-10, 0, 0);
+        p.target.pos = glm::vec3(-5, 0, 0);
         p.target.normal = glm::vec3(0, 0, 1);
     }
 

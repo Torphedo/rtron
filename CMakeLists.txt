@@ -15,20 +15,23 @@ add_library(stb STATIC lib/stb.c)
 
 add_executable(rtron
     src/main.cxx
+    src/window_bootstrap.cxx
     src/assets.cxx
     src/rtron_opengl.cxx
     src/render_context.cxx
 
-    src/action/action.cxx
-    src/action/input.cxx
+    src/canvas/canvas.cxx
+    src/canvas/portal.cxx
 
-    src/window_bootstrap.cxx
+    src/util/math.cxx
     src/util/camera.cxx
     src/util/scope_timer.cxx
     src/util/framebuffer.cxx
+
+    src/action/action.cxx
+    src/action/input.cxx
+
     lib/glad/src/glad.c
-    src/canvas/canvas.cxx
-    src/canvas/portal.cxx
 )
 
 target_link_libraries(rtron PRIVATE glm glfw bobtail cgltf stb)

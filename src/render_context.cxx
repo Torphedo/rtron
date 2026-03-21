@@ -20,6 +20,7 @@
 #include "shaders/box.vert.h"
 #include "shaders/plane.vert.h"
 #include "shaders/solid.frag.h"
+#include "util/math.hxx"
 
 using namespace action;
 
@@ -208,12 +209,7 @@ void render_context::draw_plane(glm::vec3 origin, glm::vec2 extent, glm::vec3 no
     glm::mat4 xform = glm::identity<glm::mat4>();
     xform = glm::translate(xform, origin);
     xform = glm::scale(xform, glm::vec3(extent, 1.0f));
-
-    const glm::vec3 source_normal = glm::vec3(0, 0, 1.0f);
-    glm::vec3 rotation_axis = glm::cross(source_normal, normal);
-    
-    const float rotation_mag = glm::dot(source_normal, normal);
-    xform = glm::rotate(xform, rotation_mag, rotation_axis);
+    xform *= rotation_between(glm::vec3(1, 0, 0), normal);
 
     glm::mat4 pvm = proj_view * xform;
 
