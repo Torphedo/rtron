@@ -17,6 +17,9 @@
 #include "shaders/show_uv.frag.h"
 #include "shaders/outline.vert.h"
 #include "shaders/outline.frag.h"
+#include "shaders/box.vert.h"
+#include "shaders/plane.vert.h"
+#include "shaders/solid.frag.h"
 
 using namespace action;
 
@@ -43,7 +46,19 @@ render_context::render_context(u32 width, u32 height) noexcept {
         LOG_MSG(error, "Failed to compile outline shader!\n");
         return;
     }
-    primitives.init();
+
+    glGenVertexArrays(1, &primitive_vao);
+    cube_shader = program_compile_src(box_vert, solid_frag);
+    if (!shader_link_check(cube_shader)) {
+        LOG_MSG(error, "Failed to compile solid box shader\n");
+        return;
+    }
+
+    plane_shader = program_compile_src(plane_vert, solid_frag);
+    if (!shader_link_check(plane_shader)) {
+        LOG_MSG(error, "Failed to compile solid plane shader\n");
+        return;
+    }
 
     set_shader(diffuse_shader);
 
@@ -163,8 +178,43 @@ void render_context::set_shader(gl_obj shader, bool force) noexcept {
     uniform_skin_xforms = glGetUniformLocation(active_shader, "skin_xforms");
     uniform_pvm = glGetUniformLocation(active_shader, "pvm");
     uniform_cam_dir = glGetUniformLocation(active_shader, "cam_dir");
+    uniform_color = glGetUniformLocation(active_shader, "color");
 
     uniform_sampler_albedo = glGetUniformLocation(active_shader, "albedo_texture");
     uniform_sampler_normal = glGetUniformLocation(active_shader, "normal_texture");
     uniform_sampler_lightmap = glGetUniformLocation(active_shader, "lightmap_texture");
+}
+void render_context::invoke_primitive_shader(gl_obj shader, gl_obj vao, glm::vec3 color, glm::mat4 pvm, u32 index_count) {
+    ScopedShader temp(*this, shader);
+
+    glBindVertexArray(vao);
+    const glm::vec3 facing = cam.facing();
+    glUniform3f(uniform_color, color.r, color.g, color.b);
+    glUniformMatrix4fv(uniform_pvm, 1, GL_FALSE, (float*)&pvm);
+    glUniform3f(uniform_cam_dir, facing.x, facing.y, facing.z);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, index_count);
+}
+
+void render_context::draw_cube(glm::vec3 origin, glm::vec3 extent, glm::vec3 color, glm::mat4 proj_view) noexcept {
+    glm::mat4 xform = glm::identity<glm::mat4>();
+    xform = glm::translate(xform, origin);
+    xform = glm::scale(xform, extent);
+    glm::mat4 pvm = proj_view * xform;
+
+    invoke_primitive_shader(cube_shader, primitive_vao, color, pvm, 14);
+}
+
+void render_context::draw_plane(glm::vec3 origin, glm::vec2 extent, glm::vec3 normal, glm::vec3 color, glm::mat4 proj_view) noexcept {
+    glm::mat4 xform = glm::identity<glm::mat4>();
+    xform = glm::translate(xform, origin);
+    xform = glm::scale(xform, glm::vec3(extent, 1.0f));
+
+    const glm::vec3 source_normal = glm::vec3(0, 0, 1.0f);
+    const glm::vec3 rotation_axis = glm::cross(source_normal, normal);
+    const float rotation_mag = glm::dot(source_normal, normal);
+    xform = glm::rotate(xform, rotation_mag, rotation_axis);
+
+    glm::mat4 pvm = proj_view * xform;
+
+    invoke_primitive_shader(plane_shader, primitive_vao, color, pvm, 4);
 }

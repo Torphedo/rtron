@@ -5,7 +5,6 @@
 
 #include "util/camera.hxx"
 #include "util/framebuffer.hxx"
-#include "primitives.hxx"
 
 static const double FRAMETIME_24FPS = 1.0 / 24.0;
 
@@ -25,7 +24,6 @@ private:
     u32 cur_tex_id = 1;
 public:
     std::unordered_map<u32, gl_obj> textures;
-    primitive_renderer primitives;
 
     // Shader program used to render the scene
     gl_obj active_shader = 0;
@@ -34,11 +32,16 @@ public:
     gl_obj diffuse_shader = 0;
     gl_obj uv_shader = 0;
 
-    // Uniform locations (to send data to the shader each frame)
+    // Primitive rendering
+    gl_obj primitive_vao;
+    gl_obj cube_shader;
+    gl_obj plane_shader;
 
+    // Uniform locations (to send data to the shader each frame)
     gl_obj uniform_skin_xforms = 0; // Skinning matrix array
     gl_obj uniform_pvm = 0; // Projection-view-model transform matrix
     gl_obj uniform_cam_dir = 0; // Camera view direction vector
+    gl_obj uniform_color = 0; // RGB color
 
     // Color texture sampler. We call it albedo since it's the same number of
     // characters as "normal" and means the same thing.
@@ -66,6 +69,9 @@ public:
 
     void set_shader(gl_obj shader, bool force = false) noexcept;
 
+    void draw_cube(glm::vec3 origin, glm::vec3 extent, glm::vec3 color, glm::mat4 proj_view) noexcept;
+    void draw_plane(glm::vec3 origin, glm::vec2 extent, glm::vec3 normal, glm::vec3 color, glm::mat4 proj_view) noexcept;
+
     u32 add_texture(gl_obj tex) {
         if (tex != 0) {
             const u32 id = cur_tex_id;
@@ -74,11 +80,16 @@ public:
         }
         return 0;
     }
+
+private:
+    void invoke_primitive_shader(gl_obj shader, gl_obj vao, glm::vec3 color, glm::mat4 pvm, u32 index_count);
 };
 
-struct ScopedShader {
+// Bind a shader on a render context until the end of a scope
+class ScopedShader {
     render_context& ctx;
     gl_obj old_shader;
+public:
     ScopedShader(render_context& ctx, gl_obj new_shader) : ctx(ctx) {
         old_shader = ctx.active_shader;
         ctx.set_shader(new_shader);
