@@ -98,7 +98,7 @@ bool rtron::vertex_buffer::apply_attributes() const noexcept {
     return true;
 }
 
-void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instance) const noexcept {
+void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instance, glm::mat4 portal_xform) const noexcept {
     if (!this->active) {
         return;
     }
@@ -115,7 +115,7 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         glm::mat4 xform = instance.transform(idxbuf.joint_idx);
         glm::mat4 cam_xform = ctx.cam.proj_view();
 
-        glm::mat4 pvm = cam_xform * xform;
+        glm::mat4 pvm = cam_xform * portal_xform * xform;
 
         glUniform3f(ctx.uniform_cam_dir, facing.x, facing.y, facing.z);
         glUniformMatrix4fv(ctx.uniform_pvm, 1, GL_FALSE, (float*)&pvm);
@@ -218,8 +218,8 @@ void rtron::mesh_instance::update_skinning(u32 anim_id, float delta_time) noexce
     }
 }
 
-void rtron::mesh_instance::render(render_context& ctx) const noexcept {
-    mesh.render(ctx, *this);
+void rtron::mesh_instance::render(render_context& ctx, glm::mat4 portal_xform) const noexcept {
+    mesh.render(ctx, *this, portal_xform);
 }
 
 rtron::mesh_instance::mesh_instance(const rtron::mesh& mesh, glm::mat4 xform)

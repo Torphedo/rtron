@@ -1,6 +1,8 @@
 const char* plane_vert = R"(
 #version 330 core
 uniform mat4 pvm;
+uniform vec3 cam_dir;
+out vec3 normal;
 
 vec3 planeVertex(int i) {
     const int indices[4] = int[](
@@ -17,5 +19,6 @@ vec3 planeVertex(int i) {
 
 void main() {
     gl_Position = pvm * vec4(planeVertex(gl_VertexID), 1.0);
+    normal = cam_dir;
 }
 )";

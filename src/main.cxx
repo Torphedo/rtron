@@ -10,23 +10,15 @@
 #include "window_bootstrap.hxx"
 #include "assets.hxx"
 
-rtron::mesh mesh_from_parsed_obj(const parsed_obj& o) {
-    rtron::vertex_buffer vbuf;
-    vbuf.vertex_size = 12;
-    vbuf.attributes[ATTRIBUTE_POSITION] = {
-        .type = DATA_TYPE_FLOAT,
-        .components = 3,
-        .exists = true,
-    };
-    vbuf.buffer = o.positions;
-    vbuf.buffer_size = vbuf.vertex_size * o.vert_count;
-    vbuf.setup();
-
-    rtron::mesh mesh;
-    mesh.idxbufs.emplace_back(o.indices, o.idx_count);
-    mesh.gl_vertbufs.push_back(vbuf);
-
-    return mesh;
+void do_rendering(render_context& ctx, canvas_map& map, std::vector<rtron::mesh_instance>& instances, glm::mat4 portal_xform) {
+    ctx.bind();
+    for (rtron::mesh_instance& inst : instances) {
+        inst.update_animation(0, ctx.delta_time);
+        inst.update_skinning(0, ctx.delta_time);
+        inst.render(ctx, portal_xform);
+    }
+    ctx.unbind();
+    render_map(map, ctx.cam, ctx, portal_xform);
 }
 
 int main(int argc, char** argv) {
@@ -35,12 +27,12 @@ int main(int argc, char** argv) {
         LOG_MSG(error, "Failed to initialize rendering context!\n");
         return EXIT_FAILURE;
     }
+    glEnable(GL_STENCIL_TEST);
 
     std::list<rtron::mesh> meshes;
     std::vector<rtron::mesh_instance> instances;
     canvas_map map;
     {
-        init_map(map);
         canvas_material& mat = map.materials.emplace_back();
         mat.color = glm::vec3(1, 0, 0);
         mat.type = MATERIAL_COLOR;
@@ -49,27 +41,25 @@ int main(int argc, char** argv) {
         brush.extent = glm::vec3(3, 5, 2);
     }
 
+    {
+        portaldef& p = ctx.portals.emplace_back();
+        p.source.pos = glm::vec3(3, 5, 0);
+        p.target.pos = glm::vec3(-10, 0, 0);
+        p.target.normal = glm::vec3(0, 0, 1);
+    }
+
     for (u32 i = 1; i < argc; i++) {
         const char* path = argv[i];
-        char* txt = (char*)file_load(path);
-        if (!txt) {
-            LOG_MSG(error, "Failed to load OBJ file '%s'!\n", path);
-            continue;
-        }
-
-        const parsed_obj o = obj_load(txt);
-        free(txt);
-
-        meshes.push_back(mesh_from_parsed_obj(o));
-        instances.emplace_back(meshes.back());
+        load_mesh_from_gltf(path, meshes, instances, ctx);
     }
 
     load_mesh_from_gltf("OPFPLuffyDressRosa.glb", meshes, instances, ctx);
-
     meshes.back().idxbufs.back().draw_outline = true;
 
     glfwSwapInterval(1);
 
+    // Pass if value == 0xFF, and always set to 0xFF or 0.
+    glStencilOp(GL_ZERO, GL_REPLACE, GL_REPLACE);
     while (!glfwWindowShouldClose(ctx.window)) {
         action::input_begin_frame(ctx.window);
         glfwPollEvents();
@@ -80,14 +70,28 @@ int main(int argc, char** argv) {
 
         ctx.update(ctx.window);
 
-        ctx.bind();
-        for (rtron::mesh_instance& inst : instances) {
-            inst.update_animation(0, ctx.delta_time);
-            inst.update_skinning(0, ctx.delta_time);
-            inst.render(ctx);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+        glDisable(GL_STENCIL_TEST);
+        do_rendering(ctx, map, instances, glm::identity<glm::mat4>());
+
+        glEnable(GL_STENCIL_TEST);
+        glStencilMask(0xFF); // Enable stencil writes
+        const glm::mat4 proj_view = ctx.cam.proj_view();
+        for (portaldef& portal : ctx.portals) {
+            // Fill the stencil buffer where the portal plane is
+            glStencilFunc(GL_NOTEQUAL, 0xFF, 0xFF);
+            const portal_endpoint& source = portal.source;
+            const portal_endpoint& target = portal.target;
+            const glm::vec3 color(0, 1, 0);
+            ctx.draw_plane(source.pos, portal.extent, source.normal, color, proj_view);
+            ctx.draw_plane(target.pos, portal.extent, target.normal, color, proj_view);
+
+            // Only draw in the area filled by the portal plane
+            glStencilFunc(GL_EQUAL, 0xFF, 0xFF);
+            glClear(GL_DEPTH_BUFFER_BIT);
+            const glm::mat4 portal_xform = calc_portal_xform(source, target);
+            do_rendering(ctx, map, instances, portal_xform);
         }
-        ctx.unbind();
-        render_map(map, ctx.cam, ctx);
 
         glfwSwapBuffers(ctx.window);
         action::input_end_frame();

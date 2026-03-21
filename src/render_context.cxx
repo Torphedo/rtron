@@ -151,8 +151,6 @@ void render_context::update(GLFWwindow* window) noexcept {
 }
 
 void render_context::bind() noexcept {
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
     // Bind shader & upload camera transform
     glUseProgram(active_shader);
     glm::vec3 facing = cam.facing();
@@ -212,7 +210,8 @@ void render_context::draw_plane(glm::vec3 origin, glm::vec2 extent, glm::vec3 no
     xform = glm::scale(xform, glm::vec3(extent, 1.0f));
 
     const glm::vec3 source_normal = glm::vec3(0, 0, 1.0f);
-    const glm::vec3 rotation_axis = glm::cross(source_normal, normal);
+    glm::vec3 rotation_axis = glm::cross(source_normal, normal);
+    
     const float rotation_mag = glm::dot(source_normal, normal);
     xform = glm::rotate(xform, rotation_mag, rotation_axis);
 

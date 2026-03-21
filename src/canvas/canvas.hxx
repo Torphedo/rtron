@@ -48,5 +48,4 @@ struct canvas_map {
     std::vector<brushdef> brushes;
 };
 
-void init_map(canvas_map& map);
-void render_map(const canvas_map& map, const camera& cam, render_context& ctx);
+void render_map(const canvas_map& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform);
