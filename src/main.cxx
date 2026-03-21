@@ -5,6 +5,7 @@
 
 #include "rtron_opengl.hxx"
 #include "action/input.hxx"
+#include "canvas/canvas.hxx"
 #include "render_context.hxx"
 #include "window_bootstrap.hxx"
 #include "assets.hxx"
@@ -37,6 +38,14 @@ int main(int argc, char** argv) {
 
     std::list<rtron::mesh> meshes;
     std::vector<rtron::mesh_instance> instances;
+    canvas_map map;
+    {
+        init_map(map);
+        canvas_material& mat = map.materials.emplace_back();
+        mat.color = glm::vec3(1, 0, 0);
+        brushdef& brush = map.brushes.emplace_back();
+        brush.extent = glm::vec3(3, 5, 2);
+    }
 
     for (u32 i = 1; i < argc; i++) {
         const char* path = argv[i];
@@ -76,6 +85,7 @@ int main(int argc, char** argv) {
             inst.render(ctx);
         }
         ctx.unbind();
+        render_map(map, ctx.cam, ctx);
 
         glfwSwapBuffers(ctx.window);
         action::input_end_frame();

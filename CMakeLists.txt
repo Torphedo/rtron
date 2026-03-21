@@ -27,6 +27,7 @@ add_executable(rtron
     src/util/scope_timer.cxx
     src/util/framebuffer.cxx
     lib/glad/src/glad.c
+    src/canvas/canvas.cxx
 )
 
 target_link_libraries(rtron PRIVATE glm glfw bobtail cgltf stb)
