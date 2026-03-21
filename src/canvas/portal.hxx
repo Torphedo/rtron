@@ -23,4 +23,10 @@ struct portaldef {
     glm::mat4 xform = glm::identity<glm::mat4>();
 };
 
+// Disable color writes, and start writing 0xFF to the stencil buffer
+void portal_start_stenciling();
+
+// Enable color writes
+void portal_stop_stenciling();
+
 glm::mat4 calc_portal_xform(portal_endpoint source, portal_endpoint target);

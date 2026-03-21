@@ -10,7 +10,7 @@
 #include "window_bootstrap.hxx"
 #include "assets.hxx"
 
-void do_rendering(render_context& ctx, canvas_map& map, std::vector<rtron::mesh_instance>& instances, glm::mat4 portal_xform) {
+void render_scene(render_context& ctx, canvas_map& map, std::vector<rtron::mesh_instance>& instances, glm::mat4 portal_xform) {
     ctx.bind();
     for (rtron::mesh_instance& inst : instances) {
         inst.update_animation(0, ctx.delta_time);
@@ -21,6 +21,42 @@ void do_rendering(render_context& ctx, canvas_map& map, std::vector<rtron::mesh_
     render_map(map, ctx.cam, ctx, portal_xform);
 }
 
+void do_all_render_passes(render_context& ctx, canvas_map& map, std::vector<rtron::mesh_instance>& instances) {
+
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+
+    // Fill *only* the stencil buffer where the portal planes are
+    portal_start_stenciling();
+    const glm::mat4 proj_view = ctx.cam.proj_view();
+    for (portaldef& portal : ctx.portals) {
+        const portal_endpoint& source = portal.source;
+        const portal_endpoint& target = portal.target;
+        const glm::vec3 color(0, 0, 0);
+        ctx.draw_plane(source.pos, portal.extent, source.normal, color, proj_view);
+        ctx.draw_plane(target.pos, portal.extent, target.normal, color, proj_view);
+    }
+    portal_stop_stenciling();
+
+    // Draw everywhere but the portal planes, without any stencil writes
+    glStencilFunc(GL_NOTEQUAL, 0xFF, 0xFF);
+    glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+    render_scene(ctx, map, instances, glm::identity<glm::mat4>());
+
+    // Draw portal contents
+    glStencilFunc(GL_EQUAL, 0xFF, 0xFF);
+    for (portaldef& portal : ctx.portals) {
+        // Fill the stencil buffer where the portal plane is
+        const portal_endpoint& source = portal.source;
+        const portal_endpoint& target = portal.target;
+
+        // Only draw in the area filled by the portal plane
+        glClear(GL_DEPTH_BUFFER_BIT);
+        const glm::mat4 portal_xform = calc_portal_xform(source, target);
+        render_scene(ctx, map, instances, portal_xform);
+    }
+
+}
+
 int main(int argc, char** argv) {
     render_context ctx(gl_width, gl_height);
     if (!ctx.initialized) {
@@ -28,6 +64,7 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
     glEnable(GL_STENCIL_TEST);
+    glStencilMask(0xFF); // Enable stencil writes
 
     std::list<rtron::mesh> meshes;
     std::vector<rtron::mesh_instance> instances;
@@ -41,6 +78,7 @@ int main(int argc, char** argv) {
         brush.extent = glm::vec3(3, 5, 2);
     }
 
+    // A basic test portal
     {
         portaldef& p = ctx.portals.emplace_back();
         p.source.pos = glm::vec3(3, 5, 0);
@@ -58,40 +96,16 @@ int main(int argc, char** argv) {
 
     glfwSwapInterval(1);
 
-    // Pass if value == 0xFF, and always set to 0xFF or 0.
-    glStencilOp(GL_ZERO, GL_REPLACE, GL_REPLACE);
     while (!glfwWindowShouldClose(ctx.window)) {
-        action::input_begin_frame(ctx.window);
-        glfwPollEvents();
-
         char title[256] = {0};
         sprintf(title, "RenderTron 9000 [%ux%u]", gl_width, gl_height);
         glfwSetWindowTitle(ctx.window, title);
 
+        action::input_begin_frame(ctx.window);
+        glfwPollEvents();
         ctx.update(ctx.window);
 
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-        glDisable(GL_STENCIL_TEST);
-        do_rendering(ctx, map, instances, glm::identity<glm::mat4>());
-
-        glEnable(GL_STENCIL_TEST);
-        glStencilMask(0xFF); // Enable stencil writes
-        const glm::mat4 proj_view = ctx.cam.proj_view();
-        for (portaldef& portal : ctx.portals) {
-            // Fill the stencil buffer where the portal plane is
-            glStencilFunc(GL_NOTEQUAL, 0xFF, 0xFF);
-            const portal_endpoint& source = portal.source;
-            const portal_endpoint& target = portal.target;
-            const glm::vec3 color(0, 1, 0);
-            ctx.draw_plane(source.pos, portal.extent, source.normal, color, proj_view);
-            ctx.draw_plane(target.pos, portal.extent, target.normal, color, proj_view);
-
-            // Only draw in the area filled by the portal plane
-            glStencilFunc(GL_EQUAL, 0xFF, 0xFF);
-            glClear(GL_DEPTH_BUFFER_BIT);
-            const glm::mat4 portal_xform = calc_portal_xform(source, target);
-            do_rendering(ctx, map, instances, portal_xform);
-        }
+        do_all_render_passes(ctx, map, instances);
 
         glfwSwapBuffers(ctx.window);
         action::input_end_frame();
