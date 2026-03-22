@@ -7,14 +7,17 @@
 enum {
     FMAP_MAGIC = MAGIC('F', 'M', 'A', 'P'),
     FMAP_CURRENT_VERSION = 1,
+    FMAP_CURRENT_BACK_COMPATIBILITY_VERSION = 1,
 };
 
-struct canvas_mat_header {
-    canvas_mat_type type;
-    glm::vec3 color; // For solid color materials
+#define CANVAS_MAT_DEFAULT_TEXNAME "[no texture]"
 
-    canvas_filepath albedo_path;
-    canvas_filepath normal_path;
+struct canvas_mat_header {
+    canvas_mat_type type = MATERIAL_INVALID;
+    glm::vec3 color = {}; // For solid color materials
+
+    canvas_filepath albedo_path = CANVAS_MAT_DEFAULT_TEXNAME;
+    canvas_filepath normal_path = CANVAS_MAT_DEFAULT_TEXNAME;
 
     canvas_mat_header() = default;
     canvas_mat_header(const canvas_material& o) noexcept
@@ -37,6 +40,10 @@ struct canvas_mat_header {
 struct canvas_headerv1 {
     u32 magic = FMAP_MAGIC;
     u16 version = FMAP_CURRENT_VERSION;
+    // A loader that supports this version can safely read this file.
+    // So for example, if the version was v42 but this is v35, the file is
+    // backwards compatible and a v35 loader can still use it.
+    u16 oldest_compatible_version = FMAP_CURRENT_BACK_COMPATIBILITY_VERSION;
     u16 num_materials = 0;
     u16 num_brushes = 0;
     u16 num_portals = 0;
@@ -45,6 +52,18 @@ struct canvas_headerv1 {
     u32 brushes_offset = 0;
     u32 portals_offset = 0;
 
-    u8 pad[8] = {};
+    u8 pad[18] = {};
+
+    u32 materials_size() const noexcept {
+        return sizeof(canvas_mat_header) * num_materials;
+    }
+
+    u32 portals_size() const noexcept {
+        return sizeof(portaldef) * num_portals;
+    }
+
+    u32 brushes_size() const noexcept {
+        return sizeof(brushdef) * num_brushes;
+    }
 };
-static_assert(sizeof(canvas_headerv1) == 0x20);
+static_assert(sizeof(canvas_headerv1) == 0x30);

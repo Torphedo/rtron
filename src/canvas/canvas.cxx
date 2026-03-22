@@ -68,6 +68,30 @@ bool save_map(const canvas_map& map, const char* path) {
     return true;
 }
 
+bool check_reasonable_offsets(const canvas_headerv1& header, u32 filesize) {
+    const u32 materials_end = (header.materials_offset + header.materials_size());
+    const u32 brushes_end = (header.brushes_offset + header.brushes_size());
+    const u32 portals_end = (header.portals_offset + header.portals_size());
+
+    const bool bad_mats = materials_end > filesize;
+    const bool bad_brushes = brushes_end > filesize;
+    const bool bad_portals = portals_end > filesize;
+    #define OFFSET_WARNING_MSG " array goes from offset 0x%X to 0x%X, which exceeds the filesize (0x%X)\n"
+
+    if (bad_mats) {
+        LOG_MSG(warning, "Material" OFFSET_WARNING_MSG, header.materials_offset, materials_end, filesize);
+    }
+    if (bad_brushes) {
+        LOG_MSG(warning, "Brush" OFFSET_WARNING_MSG, header.brushes_offset, brushes_end, filesize);
+    }
+    if (bad_portals) {
+        LOG_MSG(warning, "Portal" OFFSET_WARNING_MSG, header.portals_offset, portals_end, filesize);
+    }
+    #undef OFFSET_WARNING_MSG
+
+    return !(bad_mats || bad_brushes || bad_portals);
+}
+
 bool load_map(const char* path, canvas_map& mapOut) {
     double elapsed;
     scope_timer timer(elapsed);
@@ -77,18 +101,40 @@ bool load_map(const char* path, canvas_map& mapOut) {
         LOG_MSG(error, "Unable to open input file '%s'\n", path);
         return false;
     }
+    const s64 size = PHYSFS_fileLength(f);
 
-    canvas_headerv1 header = {};
-    PHYSFS_readBytes(f, &header, sizeof(header));
-    if (header.version > FMAP_CURRENT_VERSION) {
-        LOG_MSG(error, "The map file is too new (this build supports up to v%d, the file is v%d).\n", FMAP_CURRENT_VERSION, header.version);
-        LOG_MSG(error, "Unable to load map file '%s'\n", path);
+    if (false) {
+        failWithClose:
         PHYSFS_close(f);
+        fail:
+
+        LOG_MSG(error, "Failed to load the map file '%s'\n", path);
         return false;
     }
 
-    const u32 brushes_size = sizeof(brushdef) * header.num_brushes;
-    const u32 portals_size = sizeof(portaldef) * header.num_portals;
+    canvas_headerv1 header = {};
+    PHYSFS_readBytes(f, &header, sizeof(header));
+    if (header.oldest_compatible_version > header.version) {
+        LOG_MSG(error, "The map is v%d, but claims to be backwards compatible with v%d (which is impossible).\n", header.version, header.oldest_compatible_version);
+        goto failWithClose;
+    }
+
+    const bool forward_compat = (header.oldest_compatible_version <= FMAP_CURRENT_VERSION);
+    const bool map_newer = (header.version > FMAP_CURRENT_VERSION);
+    if (map_newer) {
+        if (forward_compat) {
+            LOG_MSG(warning, "Loading v%d map in forward compatibility mode as a v%d map.\n", header.version, FMAP_CURRENT_VERSION);
+        } else {
+            LOG_MSG(error, "Map file is too new (this build supports up to v%d, the map is v%d).\n", FMAP_CURRENT_VERSION, header.version);
+            goto failWithClose;
+        }
+    }
+
+    if (!check_reasonable_offsets(header, size)) {
+        LOG_MSG(error, "Possibly invalid/corrupt map file '%s' can't be loaded.\n", path);
+        goto failWithClose;
+    }
+
     mapOut.materials.resize(header.num_materials);
     mapOut.brushes.resize(header.num_brushes);
     mapOut.portals.resize(header.num_portals);
@@ -101,13 +147,14 @@ bool load_map(const char* path, canvas_map& mapOut) {
     }
 
     PHYSFS_seek(f, header.brushes_offset);
-    PHYSFS_readBytes(f, mapOut.brushes.data(), brushes_size);
+    PHYSFS_readBytes(f, mapOut.brushes.data(), header.brushes_size());
 
     PHYSFS_seek(f, header.portals_offset);
-    PHYSFS_readBytes(f, mapOut.portals.data(), portals_size);
+    PHYSFS_readBytes(f, mapOut.portals.data(), header.portals_size());
 
     PHYSFS_close(f);
 
+    LOG_MSG(debug, "Loaded %d material(s), %d brush(es), and %d portal(s)\n", header.num_materials, header.num_brushes, header.num_portals);
     LOG_MSG(info, "Loaded '%s' in %lfms\n", path, timer.current_elapsed());
     return true;
 }

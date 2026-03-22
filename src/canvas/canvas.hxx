@@ -11,20 +11,22 @@
 typedef char canvas_filepath[16];
 
 enum brushtype : u8 {
+    BRUSH_INVALID = 0,
     BRUSH_RECT,
 };
 
 struct brushdef {
     brushtype type;
 
-    glm::vec3 origin;
+    glm::vec3 origin = {};
     // X/Y/Z radius.
     // For rectangles, the "radius" is the distance from center to one side.
-    glm::vec3 extent;
-    u32 material_id;
+    glm::vec3 extent = {};
+    u32 material_id = 0;
 };
 
 enum canvas_mat_type : u8 {
+    MATERIAL_INVALID = 0,
     MATERIAL_TEXTURED,
     MATERIAL_COLOR,
 };
