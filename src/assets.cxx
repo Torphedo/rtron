@@ -8,6 +8,7 @@
 
 #include "data_types.hxx"
 #include "rtron_opengl.hxx"
+#include "util/cgltf_physfs.h"
 
 void obj_get_info(const char* txt, s32& out_vert_count, s32& out_idx_count, bool& out_has_uvs) {
     assert(txt != nullptr);
@@ -356,6 +357,7 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
 
 bool load_mesh_from_gltf(const char* path, std::list<rtron::mesh>& out, std::vector<rtron::mesh_instance>& out_instances, render_context& ctx) {
     cgltf_options options = {};
+    options.file = cgltf_physfs_impl;
     cgltf_data* data = nullptr;
 
     if (false) {

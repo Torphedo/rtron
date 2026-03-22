@@ -2,7 +2,6 @@
 // #include <imgui.h>
 
 #include <common/gl/shader.h>
-#include <common/gl/input.h>
 
 #include <common/logging.h>
 #include "action/input.hxx"

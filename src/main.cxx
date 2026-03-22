@@ -1,7 +1,7 @@
 #include <cstdio>
 #include <common/logging.h>
-#include <common/file.h>
 #include <list>
+#include <physfs.h>
 
 #include "rtron_opengl.hxx"
 #include "action/input.hxx"
@@ -60,6 +60,9 @@ void do_all_render_passes(render_context& ctx, canvas_map& map, std::vector<rtro
 }
 
 int main(int argc, char** argv) {
+    PHYSFS_init(argv[0]);
+    PHYSFS_mount(PHYSFS_getBaseDir(), NULL, false);
+
     render_context ctx(gl_width, gl_height);
     if (!ctx.initialized) {
         LOG_MSG(error, "Failed to initialize rendering context!\n");
@@ -113,5 +116,6 @@ int main(int argc, char** argv) {
         action::input_end_frame();
     }
 
+    PHYSFS_deinit();
     return 0;
 }

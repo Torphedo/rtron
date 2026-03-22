@@ -10,3 +10,6 @@
 [submodule "lib/cgltf"]
 	path = lib/cgltf
 	url = https://github.com/jkuhlmann/cgltf
+[submodule "lib/physfs"]
+	path = lib/physfs
+	url = https://github.com/icculus/physfs
