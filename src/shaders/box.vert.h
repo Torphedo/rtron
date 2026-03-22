@@ -1,45 +1,59 @@
-const char* box_vert = R"(
+const char *box_vert = R"(
 #version 330 core
 uniform mat4 pvm;
 
-const int indices[14] = int[](
-    3, 2, 6, 7, 4, 2, 0, 3, 1, 6, 5, 4, 1, 0
-);
-const vec3 positions[8] = vec3[](
-    vec3(+0.5, +0.5, -0.5),
-    vec3(-0.5, +0.5, -0.5),
-    vec3(+0.5, -0.5, -0.5),
-    vec3(-0.5, -0.5, -0.5),
-    vec3(+0.5, +0.5, +0.5),
-    vec3(-0.5, +0.5, +0.5),
-    vec3(-0.5, -0.5, +0.5),
-    vec3(+0.5, -0.5, +0.5)
+struct Vertex {
+    vec3 pos;
+    vec3 normal;
+};
+
+const Vertex verts[24] = Vertex[](
+    Vertex(vec3(+0.5,+0.5,+0.5), vec3(0,0,1)), // +Z
+    Vertex(vec3(-0.5,+0.5,+0.5), vec3(0,0,1)),
+    Vertex(vec3(+0.5,-0.5,+0.5), vec3(0,0,1)),
+    Vertex(vec3(-0.5,-0.5,+0.5), vec3(0,0,1)),
+    Vertex(vec3(+0.5,+0.5,-0.5), vec3(0,0,-1)), // -Z
+    Vertex(vec3(-0.5,+0.5,-0.5), vec3(0,0,-1)),
+    Vertex(vec3(+0.5,-0.5,-0.5), vec3(0,0,-1)),
+    Vertex(vec3(-0.5,-0.5,-0.5), vec3(0,0,-1)),
+    Vertex(vec3(+0.5,+0.5,+0.5), vec3(1,0,0)), // +X
+    Vertex(vec3(+0.5,+0.5,-0.5), vec3(1,0,0)),
+    Vertex(vec3(+0.5,-0.5,+0.5), vec3(1,0,0)),
+    Vertex(vec3(+0.5,-0.5,-0.5), vec3(1,0,0)),
+    Vertex(vec3(-0.5,+0.5,+0.5), vec3(-1,0,0)), // -X
+    Vertex(vec3(-0.5,+0.5,-0.5), vec3(-1,0,0)),
+    Vertex(vec3(-0.5,-0.5,+0.5), vec3(-1,0,0)),
+    Vertex(vec3(-0.5,-0.5,-0.5), vec3(-1,0,0)),
+    Vertex(vec3(+0.5,+0.5,+0.5), vec3(0,1,0)), // +Y
+    Vertex(vec3(-0.5,+0.5,+0.5), vec3(0,1,0)),
+    Vertex(vec3(+0.5,+0.5,-0.5), vec3(0,1,0)),
+    Vertex(vec3(-0.5,+0.5,-0.5), vec3(0,1,0)),
+    Vertex(vec3(+0.5,-0.5,+0.5), vec3(0,-1,0)), // -Y
+    Vertex(vec3(-0.5,-0.5,+0.5), vec3(0,-1,0)),
+    Vertex(vec3(+0.5,-0.5,-0.5), vec3(0,-1,0)),
+    Vertex(vec3(-0.5,-0.5,-0.5), vec3(0,-1,0))
 );
 
-const vec3 normals[8] = vec3[](
-    vec3(+0.5, +0.5, -0.5),
-    vec3(-0.5, +0.5, -0.5),
-    vec3(+0.5, -0.5, -0.5),
-    vec3(-0.5, -0.5, -0.5),
-    vec3(+0.5, +0.5, +0.5),
-    vec3(-0.5, +0.5, +0.5),
-    vec3(-0.5, -0.5, +0.5),
-    vec3(+0.5, -0.5, +0.5)
+const int indices[36] = int[](
+    1,3,0,2,0,3,       // +Z
+    4,6,5,7,5,6,       // -Z
+    11,9,10,8,10,9,    // +X
+    12,13,14,15,14,13, // -X
+    19,17,18,16,18,17, // +Y
+    20,21,22,23,22,21  // -Y
 );
 
 vec3 cubePos(int i) {
-    return positions[indices[i]];
+    return verts[indices[i]].pos;
 }
 
 vec3 cubeNormal(int i) {
-    return normalize(normals[indices[i]]);
+    return verts[indices[i]].normal;
 }
 
 out vec3 normal;
-
 void main() {
     gl_Position = pvm * vec4(cubePos(gl_VertexID), 1.0);
-
     normal = cubeNormal(gl_VertexID);
 }
 )";
