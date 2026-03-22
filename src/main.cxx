@@ -10,6 +10,8 @@
 #include "window_bootstrap.hxx"
 #include "assets.hxx"
 
+using namespace action;
+
 void render_scene(render_context& ctx, canvas_map& map, std::vector<rtron::mesh_instance>& instances, glm::mat4 portal_xform) {
     ctx.bind();
     for (rtron::mesh_instance& inst : instances) {
@@ -85,7 +87,6 @@ int main(int argc, char** argv) {
         const char* path = argv[i];
         load_mesh_from_gltf(path, meshes, instances, ctx);
     }
-    meshes.back().idxbufs.back().draw_outline = true;
 
     glfwSwapInterval(1);
 
@@ -94,10 +95,16 @@ int main(int argc, char** argv) {
         sprintf(title, "RenderTron 9000 [%ux%u]", gl_width, gl_height);
         glfwSetWindowTitle(ctx.window, title);
 
-        action::input_begin_frame(ctx.window);
         glfwPollEvents();
-        ctx.update(ctx.window);
+        action::input_begin_frame(ctx.window);
 
+        // Update phase
+        ctx.update(ctx.window);
+        if (rising_edge(KEY_S) && input.control) {
+            save_map(map, "basic.fmap");
+        }
+
+        // Render phase
         do_all_render_passes(ctx, map, instances);
 
         glfwSwapBuffers(ctx.window);
