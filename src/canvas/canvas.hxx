@@ -6,6 +6,7 @@
 
 #include <render_context.hxx>
 #include <util/camera.hxx>
+#include "portal.hxx"
 
 typedef char canvas_filepath[16];
 
@@ -46,6 +47,7 @@ struct canvas_map {
 
     std::vector<canvas_material> materials;
     std::vector<brushdef> brushes;
+    std::vector<portaldef> portals;
 };
 
 void render_map(const canvas_map& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform);

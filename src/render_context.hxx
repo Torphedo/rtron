@@ -5,7 +5,6 @@
 
 #include "util/camera.hxx"
 #include "util/framebuffer.hxx"
-#include "canvas/portal.hxx"
 
 static const double FRAMETIME_24FPS = 1.0 / 24.0;
 
@@ -22,7 +21,6 @@ struct render_context {
     float anim_frame = 0.0f;
 
     std::unordered_map<u32, gl_obj> textures;
-    std::vector<portaldef> portals;
 
     // Shader program used to render the scene
     gl_obj active_shader = 0;

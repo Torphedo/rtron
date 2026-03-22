@@ -29,7 +29,7 @@ void do_all_render_passes(render_context& ctx, canvas_map& map, std::vector<rtro
     glEnable(GL_STENCIL_TEST);
     portal_start_stenciling();
     const glm::mat4 proj_view = ctx.cam.proj_view();
-    for (portaldef& portal : ctx.portals) {
+    for (portaldef& portal : map.portals) {
         const portal_endpoint& source = portal.source;
         const portal_endpoint& target = portal.target;
         const glm::vec3 color(0, 0, 0);
@@ -46,7 +46,7 @@ void do_all_render_passes(render_context& ctx, canvas_map& map, std::vector<rtro
     glEnable(GL_STENCIL_TEST);
     glStencilFunc(GL_EQUAL, 0xFF, 0xFF);
     glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
-    for (portaldef& portal : ctx.portals) {
+    for (portaldef& portal : map.portals) {
         // Fill the stencil buffer where the portal plane is
         const portal_endpoint& source = portal.source;
         const portal_endpoint& target = portal.target;
@@ -82,7 +82,7 @@ int main(int argc, char** argv) {
 
     // A basic test portal
     {
-        portaldef& p = ctx.portals.emplace_back();
+        portaldef& p = map.portals.emplace_back();
         p.source.pos = glm::vec3(3, 5, 0);
         p.target.pos = glm::vec3(-5, 0, 0);
         p.target.normal = glm::vec3(0, 0, 1);
