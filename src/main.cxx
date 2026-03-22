@@ -95,8 +95,6 @@ int main(int argc, char** argv) {
         const char* path = argv[i];
         load_mesh_from_gltf(path, meshes, instances, ctx);
     }
-
-    load_mesh_from_gltf("OPFPLuffyDressRosa.glb", meshes, instances, ctx);
     meshes.back().idxbufs.back().draw_outline = true;
 
     glfwSwapInterval(1);
