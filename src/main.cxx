@@ -62,6 +62,7 @@ void do_all_render_passes(render_context& ctx, canvas_map& map, std::vector<rtro
 int main(int argc, char** argv) {
     PHYSFS_init(argv[0]);
     PHYSFS_mount(PHYSFS_getBaseDir(), NULL, false);
+    PHYSFS_setWriteDir(PHYSFS_getBaseDir());
 
     render_context ctx(gl_width, gl_height);
     if (!ctx.initialized) {
@@ -74,21 +75,10 @@ int main(int argc, char** argv) {
     std::list<rtron::mesh> meshes;
     std::vector<rtron::mesh_instance> instances;
     canvas_map map;
-    {
-        canvas_material& mat = map.materials.emplace_back();
-        mat.color = glm::vec3(1, 0, 0);
-        mat.type = MATERIAL_COLOR;
-        brushdef& brush = map.brushes.emplace_back();
-        brush.origin = glm::vec3(3, 5, 2);
-        brush.extent = glm::vec3(3, 5, 2);
-    }
 
-    // A basic test portal
-    {
-        portaldef& p = map.portals.emplace_back();
-        p.source.pos = glm::vec3(3, 5, 0);
-        p.target.pos = glm::vec3(-5, 0, 0);
-        p.target.normal = glm::vec3(0, 0, 1);
+    if (!load_map("basic.fmap", map)) {
+        LOG_MSG(error, "Failed to open map!\n");
+        return EXIT_FAILURE;
     }
 
     for (u32 i = 1; i < argc; i++) {

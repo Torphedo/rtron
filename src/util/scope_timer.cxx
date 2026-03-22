@@ -35,3 +35,7 @@ scope_timer::~scope_timer() {
         elapsed_output = glfwGetTime() - start_time;
     }
 }
+
+double scope_timer::current_elapsed() {
+    return glfwGetTime() - start_time;
+}

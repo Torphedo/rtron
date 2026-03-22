@@ -22,4 +22,7 @@ public:
 
     scope_timer(const char* name, bool add = false);
     ~scope_timer(); // Ends timer
+
+    // Get the current elapsed time without ending the timer
+    double current_elapsed();
 };
