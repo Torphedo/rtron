@@ -180,24 +180,38 @@ void rtron::mesh_instance::update_animation(u32 anim_id, float delta_time) noexc
 
     anim_pose.clear();
     for (u32 i{}; i < joint_count; i++) {
-        anim_pose.emplace_back(glm::identity<glm::mat4>());
-        if (i == 4) {
-            const float angle = glm::radians(95.0f);
-            auto temp = glm::rotate(glm::identity<glm::mat4>(), angle, glm::vec3(0, 1, 0));
-            // auto temp = glm::translate(glm::identity<glm::mat4>(), glm::vec3(0, 10, 0));
-            anim_pose.back() *= temp;
+        const auto bindChild = glm::inverse(mesh.inv_bind_pose[i]);
+        anim_pose.emplace_back(bindChild);
+    }
+
+    for (s32 i = 0; i < joint_count; i++) {
+        const s32 parent = mesh.joint_parents[i];
+        const auto bindChild = glm::inverse(mesh.inv_bind_pose[i]);
+        auto invBindParent = glm::identity<glm::mat4>();
+        if (parent >= 0) {
+            invBindParent = mesh.inv_bind_pose[parent];
         }
+        glm::mat4 diff = invBindParent * bindChild;
+
+        if (i == 3) {
+            const float angle = glm::radians(45.0f);
+            // glm::mat4 rot = glm::rotate(glm::identity<glm::mat4>(), angle, glm::vec3(1, 0, 0));
+            auto temp = glm::translate(glm::identity<glm::mat4>(), glm::vec3(0, 0, 0.5f));
+            diff = diff * temp;
+        }
+
+        glm::mat4 anim = bindChild;
+        if (parent >= 0) {
+            anim = anim_pose[parent] * diff;
+        }
+
+        anim_pose[i] = anim;
     }
 }
 
 void rtron::mesh_instance::update_skinning(u32 anim_id, float delta_time) noexcept {
     scope_timer timer("instanceUpdateSkinning", true);
     skin_pose.clear();
-#if 0 // I think this is a holdover from Phantom Dust - torf
-    for (const auto& m : mesh.inv_bind_pose) {
-        skin_pose.emplace_back(glm::inverse(m));
-    }
-#endif
 
     // The skinning matrix transforms a vertex from the bind pose to the
     // animated pose. The animation pose transform goes from the origin to the
@@ -213,7 +227,7 @@ void rtron::mesh_instance::update_skinning(u32 anim_id, float delta_time) noexce
         // - Move vertices relative to bone
         // - Apply animation in bone's local space
         // - Move back to local (model) space
-        const glm::mat4 skin = bind * anim * inv_bind;
+        const glm::mat4 skin = anim * inv_bind;
         skin_pose.push_back(skin);
     }
 }
