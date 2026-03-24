@@ -5,7 +5,7 @@
 
 #include "rtron_opengl.hxx"
 #include "action/input.hxx"
-#include "canvas/canvas.hxx"
+#include "canvas/canvas_file.hxx"
 #include "render_context.hxx"
 #include "window_bootstrap.hxx"
 #include "assets.hxx"

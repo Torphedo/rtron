@@ -50,15 +50,3 @@ struct canvas_map {
 };
 
 void render_map(const canvas_map& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform);
-
-/// Save a map to a file
-/// @param map The map to save
-/// @param path PhysicsFS filepath of the map file
-/// @return Whether the map was saved correctly
-bool save_map(const canvas_map& map, const char* path);
-
-/// Load a map from a file
-/// @param path PhysicsFS filepath of the map file
-/// @param mapOut Location to receive the map data
-/// @return Whether the map was loaded correctly
-bool load_map(const char* path, canvas_map& mapOut);

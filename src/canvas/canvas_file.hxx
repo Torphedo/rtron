@@ -67,3 +67,15 @@ struct canvas_headerv1 {
     }
 };
 static_assert(sizeof(canvas_headerv1) == 0x30);
+
+/// Save a map to a file
+/// @param map The map to save
+/// @param path PhysicsFS filepath of the map file
+/// @return Whether the map was saved correctly
+bool save_map(const canvas_map& map, const char* path);
+
+/// Load a map from a file
+/// @param path PhysicsFS filepath of the map file
+/// @param mapOut Location to receive the map data
+/// @return Whether the map was loaded correctly
+bool load_map(const char* path, canvas_map& mapOut);

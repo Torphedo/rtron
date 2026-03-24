@@ -41,6 +41,7 @@ add_executable(rtron
     src/render_context.cxx
 
     src/canvas/canvas.cxx
+    src/canvas/canvas_file.cxx
     src/canvas/portal.cxx
 
     src/util/math.cxx
