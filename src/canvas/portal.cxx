@@ -18,7 +18,7 @@ glm::mat4 calc_portal_xform(portal_endpoint source, portal_endpoint target) {
     // Move to the source portal
     xform = glm::translate(xform, source.pos);
 
-    // Rotate to the source portal's orientation
+    // Rotate to the target portal's orientation
     xform *= rotation_between(source.normal, target.normal);
 
     // Re-apply position relative to the target portal

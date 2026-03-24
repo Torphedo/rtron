@@ -57,3 +57,4 @@ add_executable(rtron
 )
 
 target_link_libraries(rtron PRIVATE glm glfw bobtail cgltf stb physfs-static)
+target_compile_definitions(rtron PUBLIC GLM_ENABLE_EXPERIMENTAL)
