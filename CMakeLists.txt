@@ -37,6 +37,7 @@ add_executable(rtron
     src/main.cxx
     src/window_bootstrap.cxx
     src/assets.cxx
+    src/rtron.cxx
     src/rtron_opengl.cxx
     src/render_context.cxx
 
