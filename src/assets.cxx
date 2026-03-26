@@ -9,6 +9,7 @@
 #include "data_types.hxx"
 #include "rtron_opengl.hxx"
 #include "util/cgltf_physfs.h"
+#include "util/util.hxx"
 
 void obj_get_info(const char* txt, s32& out_vert_count, s32& out_idx_count, bool& out_has_uvs) {
     assert(txt != nullptr);
@@ -355,6 +356,45 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
     return true;
 }
 
+void load_skin_cgltf(const cgltf_data* data, const cgltf_node& node, rtron::armature& skel) {
+    cgltf_node** joints = node.skin->joints;
+    const cgltf_accessor* acc = node.skin->inverse_bind_matrices;
+    const cgltf_buffer_view* view = acc->buffer_view;
+    assert(acc->type == cgltf_type_mat4 && "Skeleton inverse bind matrix is not a matrix!");
+
+    // Initialize data for all the joints
+    skel.bind_pose.resize(node.skin->joints_count);
+    skel.inv_bind_pose.resize(node.skin->joints_count);
+    skel.parents.resize(node.skin->joints_count);
+    aux::fill_with(skel.parents, -1);
+    aux::fill_with(skel.inv_bind_pose, glm::identity<glm::mat4>());
+
+    glm::mat4* buf = skel.inv_bind_pose.data();
+    for (auto i = 0; i < node.skin->joints_count; i++) {
+        // Save parent information
+        const cgltf_node* joint = joints[i];
+        const u32 joint_idx = cgltf_node_index(data, joint);
+        const s32 parent_idx = cgltf_node_index(data, joint->parent);
+
+        if (parent_idx < node.skin->joints_count) {
+            skel.parents[joint_idx] = parent_idx;
+            // cgltf_node_transform_local(joint, (float*)&buf[joint_idx]);
+            // buf[joint_idx] = glm::inverse(buf[joint_idx]);
+            if (joint->has_matrix) {
+                memcpy((void *)&buf[joint_idx], joint->matrix, sizeof(joint->matrix));
+            }
+
+            // Read inverse bind pose transform
+            cgltf_accessor_read_float(acc, joint_idx, (float*)(buf + joint_idx), sizeof(*data));
+        }
+    }
+
+    for (auto i = 0; i < node.skin->joints_count; i++) {
+        skel.bind_pose[i] = glm::inverse(skel.inv_bind_pose[i]);
+    }
+
+}
+
 bool load_mesh_from_gltf(const char* path, std::list<rtron::mesh>& out, std::vector<rtron::mesh_instance>& out_instances, render_context& ctx) {
     cgltf_options options = {};
     options.file = cgltf_physfs_impl;
@@ -399,37 +439,7 @@ bool load_mesh_from_gltf(const char* path, std::list<rtron::mesh>& out, std::vec
         }
 
         // Read inverse bind matrices from the skin
-        const auto* acc = node.skin->inverse_bind_matrices;
-        const auto* joints = node.skin->joints;
-        assert(acc->type == cgltf_type_mat4 && "Skeleton inverse bind matrix is not a matrix!");
-        const auto& view = acc->buffer_view;
-
-        new_mesh.inv_bind_pose.resize(node.skin->joints_count);
-        new_mesh.joint_parents.resize(node.skin->joints_count);
-        for (auto j = 0; j < node.skin->joints_count; j++) {
-            new_mesh.joint_parents[j] = -1;
-            new_mesh.inv_bind_pose[j] = glm::identity<glm::mat4>();
-        }
-
-        glm::mat4* buf = new_mesh.inv_bind_pose.data();
-        for (auto j = 0; j < node.skin->joints_count; j++) {
-            // Save parent information
-            const cgltf_node* joint = joints[j];
-            const u32 joint_idx = cgltf_node_index(data, joint);
-            const s32 parent_idx = cgltf_node_index(data, joint->parent);
-
-            if (parent_idx < node.skin->joints_count) {
-                new_mesh.joint_parents[joint_idx] = parent_idx;
-                // cgltf_node_transform_local(joint, (float*)&buf[joint_idx]);
-                buf[joint_idx] = glm::inverse(buf[joint_idx]);
-                if (joint->has_matrix) {
-                    memcpy((void *)&buf[joint_idx], joint->matrix, sizeof(joint->matrix));
-                }
-
-                // Read inverse bind pose transform
-                cgltf_accessor_read_float(acc, joint_idx, (float*)(buf + joint_idx), sizeof(*data));
-            }
-        }
+        load_skin_cgltf(data, node, new_mesh.skeleton);
 
         for (auto& vbuf : new_mesh.gl_vertbufs) {
             vbuf.setup();

@@ -7,6 +7,7 @@
 #include <common/vfile.h>
 #include "render_context.hxx"
 #include "attributes.hxx"
+#include "rtron_skeleton.hxx"
 
 namespace rtron {
     // Static index buffer wrapper
@@ -63,8 +64,7 @@ namespace rtron {
     struct mesh {
         std::vector<vertex_buffer> gl_vertbufs;
         std::vector<index_buffer> idxbufs;
-        std::vector<glm::mat4> inv_bind_pose;
-        std::vector<s32> joint_parents;
+        rtron::armature skeleton;
         bool active = true; // Whether to render this mesh
         u32 index_mode = GL_TRIANGLES;
 

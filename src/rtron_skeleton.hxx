@@ -1,0 +1,16 @@
+#pragma once
+#include <vector>
+#include <glm/mat4x4.hpp>
+#include <common/int.h>
+
+namespace rtron {
+    struct armature {
+        // The struct is named armature because if it was named "skeleton", we
+        // couldn't use that as a variable/field name.
+
+        // Thr transform of each joint in the bind pose
+        std::vector<glm::mat4> bind_pose;
+        std::vector<glm::mat4> inv_bind_pose;
+        std::vector<s32> parents;
+    };
+}

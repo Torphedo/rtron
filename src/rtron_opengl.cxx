@@ -175,21 +175,17 @@ glm::mat4 rtron::mesh_instance::transform(u32 joint_idx) const noexcept {
 }
 
 void rtron::mesh_instance::update_animation(u32 anim_id, float delta_time) noexcept {
-    scope_timer timer("instanceUpdateAnimation", true);
-    const u32 joint_count = mesh.inv_bind_pose.size();
+    scope_timer timer("instanceUpdateAnimation");
+    const rtron::armature skel = mesh.skeleton;
+    const u32 joint_count = skel.inv_bind_pose.size();
 
-    anim_pose.clear();
-    for (u32 i{}; i < joint_count; i++) {
-        const auto bindChild = glm::inverse(mesh.inv_bind_pose[i]);
-        anim_pose.emplace_back(bindChild);
-    }
-
+    anim_pose.resize(joint_count);
     for (s32 i = 0; i < joint_count; i++) {
-        const s32 parent = mesh.joint_parents[i];
-        const auto bindChild = glm::inverse(mesh.inv_bind_pose[i]);
+        const s32 parent = skel.parents[i];
+        const glm::mat4& bindChild = skel.bind_pose[i];
         auto invBindParent = glm::identity<glm::mat4>();
         if (parent >= 0) {
-            invBindParent = mesh.inv_bind_pose[parent];
+            invBindParent = skel.inv_bind_pose[parent];
         }
         glm::mat4 diff = invBindParent * bindChild;
 
@@ -210,8 +206,14 @@ void rtron::mesh_instance::update_animation(u32 anim_id, float delta_time) noexc
 }
 
 void rtron::mesh_instance::update_skinning(u32 anim_id, float delta_time) noexcept {
-    scope_timer timer("instanceUpdateSkinning", true);
+    scope_timer timer("instanceUpdateSkinning");
+    const rtron::armature skel = mesh.skeleton;
     skin_pose.clear();
+
+    for (const auto& pair : global_timers) {
+        printf("%s: %lfms\n", pair.first, pair.second * 1000.0);
+    }
+    printf("\n");
 
     // The skinning matrix transforms a vertex from the bind pose to the
     // animated pose. The animation pose transform goes from the origin to the
@@ -219,10 +221,10 @@ void rtron::mesh_instance::update_skinning(u32 anim_id, float delta_time) noexce
     // In a skinned mesh, the vertices are already in the bind pose (T-pose).
     // So, we use the inverse bind pose to make the vertices relative to the
     // bone (put them in skin space) before applying the animation pose.
-    for (u32 i{}; i < mesh.inv_bind_pose.size(); i++) {
-        const glm::mat4 inv_bind = mesh.inv_bind_pose[i];
-        const glm::mat4 bind = glm::inverse(inv_bind);
-        const glm::mat4 anim = anim_pose[i];
+    for (u32 i{}; i < skel.inv_bind_pose.size(); i++) {
+        const glm::mat4& inv_bind = skel.inv_bind_pose[i];
+        const glm::mat4& bind = skel.bind_pose[i];
+        const glm::mat4& anim = anim_pose[i];
 
         // - Move vertices relative to bone
         // - Apply animation in bone's local space
