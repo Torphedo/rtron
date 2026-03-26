@@ -1,5 +1,6 @@
 #include "scope_timer.hxx"
 
+#include <stdio.h>
 #include <GLFW/glfw3.h>
 
 std::unordered_map<const char*, double> global_timers;
@@ -38,4 +39,12 @@ scope_timer::~scope_timer() {
 
 double scope_timer::current_elapsed() {
     return glfwGetTime() - start_time;
+}
+
+void print_timings() {
+    for (const auto& pair : global_timers) {
+        printf("%s: %lfms\n", pair.first, pair.second * 1000.0);
+    }
+    printf("\n");
+
 }

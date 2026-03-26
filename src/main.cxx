@@ -83,24 +83,29 @@ int main(int argc, char** argv) {
     glfwSwapInterval(1);
 
     while (!glfwWindowShouldClose(state.ctx.window)) {
-        scope_timer frameTimer("frameTime");
         {
-            scope_timer timer("updatePhase");
-            char title[256] = {0};
-            sprintf(title, "RenderTron 9000 [%ux%u]", gl_width, gl_height);
-            glfwSetWindowTitle(state.ctx.window, title);
+            scope_timer frameTimer("frameTimeNoSwap");
 
-            glfwPollEvents();
-            action::input_begin_frame(state.ctx.window);
-            state.update();
-        }
-        {
-            scope_timer timer("renderPhase");
-            do_all_render_passes(state);
-            glfwSwapBuffers(state.ctx.window);
-        }
+            {
+                scope_timer timer("updatePhase");
+                char title[256] = {0};
+                sprintf(title, "RenderTron 9000 [%ux%u]", gl_width, gl_height);
+                glfwSetWindowTitle(state.ctx.window, title);
 
-        action::input_end_frame();
+                glfwPollEvents();
+                action::input_begin_frame(state.ctx.window);
+                state.update();
+            } // End update phase
+            {
+                scope_timer timer("renderPhase");
+                do_all_render_passes(state);
+            } // End render phase
+
+            action::input_end_frame();
+        } // End frame
+
+        print_timings();
+        glfwSwapBuffers(state.ctx.window);
     }
 
     PHYSFS_deinit();

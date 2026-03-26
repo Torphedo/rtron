@@ -26,3 +26,6 @@ public:
     // Get the current elapsed time without ending the timer
     double current_elapsed();
 };
+
+/// Print all the times in the global timer map
+void print_timings();

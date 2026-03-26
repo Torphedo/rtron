@@ -20,12 +20,7 @@ namespace rtron {
             actions["newBrush"] = action::bind(action::KEY_B);
         }
 
-        void update() {
-            ctx.update(ctx.window);
-            if (rising_edge(action::KEY_S) && action::input.control) {
-                save_map(map, "basic.fmap");
-            }
-        }
+        void update();
 
         /// @brief Render the world with an extra world space transform
         ///

@@ -210,11 +210,6 @@ void rtron::mesh_instance::update_skinning(u32 anim_id, float delta_time) noexce
     const rtron::armature skel = mesh.skeleton;
     skin_pose.clear();
 
-    for (const auto& pair : global_timers) {
-        printf("%s: %lfms\n", pair.first, pair.second * 1000.0);
-    }
-    printf("\n");
-
     // The skinning matrix transforms a vertex from the bind pose to the
     // animated pose. The animation pose transform goes from the origin to the
     // bone's animated position.
