@@ -14,7 +14,10 @@ void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm
         if (mat.type == MATERIAL_COLOR) {
             ctx.draw_cube(brush.origin, brush.extent, mat.color, proj_view * portal_xform);
         } else {
-            assert(false && "Unsupported material!");
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, mat.albedo);
+            ctx.draw_cube(brush.origin, brush.extent, mat.color, proj_view * portal_xform);
+            glBindTexture(GL_TEXTURE_2D, 0);
         }
 
         glBindVertexArray(0);

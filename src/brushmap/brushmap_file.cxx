@@ -1,3 +1,4 @@
+#include "assets.hxx"
 #include "brushmap_file.hxx"
 #include <physfs.h>
 
@@ -71,6 +72,29 @@ bool check_reasonable_offsets(const brushmap_headerv1& header, u32 filesize) {
     return !(bad_mats || bad_brushes || bad_portals);
 }
 
+bool load_runtime_material(brush_material& mat) {
+    if (mat.type == MATERIAL_INVALID || mat.type == MATERIAL_COLOR) {
+        return true;
+    }
+    assert(mat.type == MATERIAL_TEXTURED && "This code needs updating when you add new material types!");
+
+    mat.albedo = load_texture_file(mat.albedo_path);
+    if (mat.albedo == 0) {
+        LOG_MSG(error, "Unable to load color texture '%s'!\n", mat.albedo_path);
+        return false;
+    }
+
+    mat.normal = load_texture_file(mat.normal_path);
+    if (mat.normal == 0) {
+        LOG_MSG(error, "Unable to load normal map '%s'!\n", mat.normal_path);
+        glDeleteTextures(1, &mat.albedo);
+        return false;
+    }
+
+    mat.loaded = true;
+    return true;
+}
+
 bool load_map(const char* path, brushmap& mapOut) {
     double elapsed;
     scope_timer timer(elapsed);
@@ -123,6 +147,10 @@ bool load_map(const char* path, brushmap& mapOut) {
         brush_mat_header mat = {};
         PHYSFS_readBytes(f, &mat, sizeof(mat));
         mapOut.materials[i] = mat.to_runtime_material();
+        if (!load_runtime_material(mapOut.materials[i])) {
+            LOG_MSG(error, "Error loading material %d!\n", i);
+            goto failWithClose;
+        }
     }
 
     PHYSFS_seek(f, header.brushes_offset);

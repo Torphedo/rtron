@@ -52,8 +52,11 @@ vec3 cubeNormal(int i) {
 }
 
 out vec3 normal;
+out vec2 uv;
 void main() {
-    gl_Position = pvm * vec4(cubePos(gl_VertexID), 1.0);
+    vec3 pos = cubePos(gl_VertexID);
+    gl_Position = pvm * vec4(pos, 1.0);
     normal = cubeNormal(gl_VertexID);
+    uv = pos.xy + 0.5;
 }
 )";
