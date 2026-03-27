@@ -10,7 +10,15 @@
 #include "rtron_skeleton.hxx"
 
 namespace rtron {
+    /// @brief Upload an index buffer to OpenGL
+    /// @param indices The index buffer
+    /// @param num_indices The number of indices
+    /// @return The OpenGL GL_ELEMENT_ARRAY_BUFFER object
     gl_obj upload_index_buffer(const void* indices, u32 num_indices);
+
+    /// Set the vertex format of a VBO and attach it to a VAO
+    /// @param vertex_size The size of each vertex
+    /// @param attributes The vertex attribute descriptions
     void apply_attributes(gl_obj vao, gl_obj vbo, u32 vertex_size, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]);
 
     // A static mesh, analagous to a GLTF primitive.
@@ -47,6 +55,8 @@ namespace rtron {
 
     struct mesh_instance;
 
+    // A (potentailly skinned) static object made up of 1 or more primitive meshes
+    // Analagous to a GLTF mesh.
     struct mesh {
         std::vector<primitive> primitives;
         rtron::armature skeleton;
@@ -63,8 +73,8 @@ namespace rtron {
         glm::mat4 xform = glm::identity<glm::mat4>();
 
         float anim_frame = 0.0f;
-        std::vector<glm::mat4> anim_pose; // Computed every frame
-        std::vector<glm::mat4> skin_pose; // Computed every frame for skinned meshes
+        std::vector<glm::mat4> anim_pose;
+        std::vector<glm::mat4> skin_pose;
         const rtron::mesh& mesh;
 
         glm::mat4 transform(u32 joint_idx) const noexcept;

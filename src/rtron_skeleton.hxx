@@ -4,11 +4,12 @@
 #include <common/int.h>
 
 namespace rtron {
+    // Static skinning information (the hierarchy and bind pose)
     struct armature {
         // The struct is named armature because if it was named "skeleton", we
         // couldn't use that as a variable/field name.
 
-        // Thr transform of each joint in the bind pose
+        // The transform of each joint in the bind pose
         std::vector<glm::mat4> bind_pose;
         std::vector<glm::mat4> inv_bind_pose;
         std::vector<s32> parents;
