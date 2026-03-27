@@ -82,6 +82,8 @@ bool load_runtime_material(brush_material& mat) {
     if (mat.albedo == 0) {
         LOG_MSG(error, "Unable to load color texture '%s'!\n", mat.albedo_path);
         return false;
+    } else {
+        LOG_MSG(info, "Loaded color texture '%s'\n", mat.albedo_path);
     }
 
     mat.normal = load_texture_file(mat.normal_path);
@@ -89,6 +91,8 @@ bool load_runtime_material(brush_material& mat) {
         LOG_MSG(error, "Unable to load normal map '%s'!\n", mat.normal_path);
         glDeleteTextures(1, &mat.albedo);
         return false;
+    } else {
+        LOG_MSG(info, "Loaded normal map '%s'\n", mat.normal_path);
     }
 
     mat.loaded = true;
