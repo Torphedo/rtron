@@ -5,13 +5,24 @@
 
 /* === Static index buffer implementation === */
 
-rtron::index_buffer::index_buffer(const void* indices, u32 num_indices)
-    : indices(indices), num_indices(num_indices)
-{
+gl_obj rtron::upload_index_buffer(const void* indices, u32 num_indices) {
+    gl_obj obj = 0;
     glGenBuffers(1, &obj);
+    if (obj == 0) {
+        return 0; // Failed to create for some reason
+    }
+
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, obj);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, num_indices * sizeof(u16), indices, GL_DYNAMIC_DRAW);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+
+    return obj;
+}
+
+rtron::index_buffer::index_buffer(const void* indices, u32 num_indices)
+    : num_indices(num_indices)
+{
+    obj = upload_index_buffer(indices, num_indices);
 }
 
 void rtron::index_buffer::destroy() noexcept {
@@ -105,7 +116,7 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
 
     for (const index_buffer& idxbuf : idxbufs) {
         const vertex_buffer& gl_vertbuf = gl_vertbufs[idxbuf.vertbuf_idx];
-        if (!idxbuf.active || !gl_vertbuf.active) {
+        if (!gl_vertbuf.active) {
             continue;
         }
 
@@ -131,7 +142,7 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, idxbuf.obj);
         glDrawElements(index_mode, idxbuf.num_indices, GL_UNSIGNED_SHORT, 0);
 
-        if (idxbuf.draw_outline) {
+        if (gl_vertbuf.outline) {
             ScopedShader s(ctx, ctx.outline_shader);
             // The better outline method is to move vertices out by their normal.
             // If there's no normals, we scale it instead.

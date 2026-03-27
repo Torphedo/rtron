@@ -14,10 +14,7 @@ namespace rtron {
     struct index_buffer {
         // OpenGL object to bind to GL_ELEMENT_ARRAY_BUFFER
         gl_obj obj = 0;
-        bool active = true; // Whether to render this index buffer
-        bool draw_outline = true;
         u32 vertbuf_idx = 0;
-        const void* indices = nullptr;
         u32 num_indices = 0;
         u16 joint_idx = 0;
 
@@ -25,6 +22,8 @@ namespace rtron {
         index_buffer(const void* indices, u32 buf_size);
         void destroy() noexcept;
     };
+
+    gl_obj upload_index_buffer(const void* indices, u32 num_indices);
 
     // Static vertex buffer wrapper
     struct vertex_buffer {
@@ -40,6 +39,7 @@ namespace rtron {
 
         bool active = true; // Whether to render this mesh
         bool wireframe = false;
+        bool outline = true;
 
         bool initialized = false;
 

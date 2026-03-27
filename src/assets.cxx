@@ -320,17 +320,8 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
         const cgltf_buffer_view* view = acc->buffer_view;
         const void* src_idxbuf = (u8*)view->buffer->data + view->offset + acc->offset;
 
-        ib.num_indices = u32(acc->count);
-        const u32 size = ib.num_indices * sizeof(u16);
-        void* idxbuf = malloc(size);
-        if (!idxbuf) {
-            LOG_MSG(error, "Failed to allocate %d bytes for index buffer.\n", size);
-            vb.destroy();
-            return false;
-        }
-        memcpy(idxbuf, src_idxbuf, size);
-        ib = rtron::index_buffer(idxbuf, ib.num_indices);
-        // ib = rtron::index_buffer(src_idxbuf, size);
+        const u32 num_indices = u32(acc->count);
+        ib = rtron::index_buffer(src_idxbuf, num_indices);
     }
 
     if (mat->has_pbr_metallic_roughness) {
