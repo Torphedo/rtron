@@ -1,10 +1,10 @@
-#include "canvas_file.hxx"
+#include "brushmap_file.hxx"
 #include <physfs.h>
 
 #include <common/logging.h>
 #include <util/scope_timer.hxx>
 
-bool save_map(const canvas_map& map, const char* path) {
+bool save_map(const brushmap& map, const char* path) {
     double elapsed;
     scope_timer timer(elapsed);
 
@@ -14,12 +14,12 @@ bool save_map(const canvas_map& map, const char* path) {
         return false;
     }
 
-    canvas_headerv1 header;
+    brushmap_headerv1 header;
     header.num_materials = map.materials.size();
     header.num_brushes = map.brushes.size();
     header.num_portals = map.portals.size();
 
-    const u32 materials_size = sizeof(canvas_mat_header) * header.num_materials;
+    const u32 materials_size = sizeof(brush_mat_header) * header.num_materials;
     const u32 brushes_size = sizeof(brushdef) * header.num_brushes;
     const u32 portals_size = sizeof(portaldef) * header.num_portals;
 
@@ -31,8 +31,8 @@ bool save_map(const canvas_map& map, const char* path) {
 
     // Material format differs slightly on disk
     PHYSFS_seek(f, header.materials_offset);
-    for (const canvas_material& mat : map.materials) {
-        canvas_mat_header mat_header(mat);
+    for (const brush_material& mat : map.materials) {
+        brush_mat_header mat_header(mat);
         PHYSFS_writeBytes(f, &mat_header, sizeof(mat_header));
     }
 
@@ -47,7 +47,7 @@ bool save_map(const canvas_map& map, const char* path) {
     return true;
 }
 
-bool check_reasonable_offsets(const canvas_headerv1& header, u32 filesize) {
+bool check_reasonable_offsets(const brushmap_headerv1& header, u32 filesize) {
     const u32 materials_end = (header.materials_offset + header.materials_size());
     const u32 brushes_end = (header.brushes_offset + header.brushes_size());
     const u32 portals_end = (header.portals_offset + header.portals_size());
@@ -71,7 +71,7 @@ bool check_reasonable_offsets(const canvas_headerv1& header, u32 filesize) {
     return !(bad_mats || bad_brushes || bad_portals);
 }
 
-bool load_map(const char* path, canvas_map& mapOut) {
+bool load_map(const char* path, brushmap& mapOut) {
     double elapsed;
     scope_timer timer(elapsed);
 
@@ -91,7 +91,7 @@ bool load_map(const char* path, canvas_map& mapOut) {
         return false;
     }
 
-    canvas_headerv1 header = {};
+    brushmap_headerv1 header = {};
     PHYSFS_readBytes(f, &header, sizeof(header));
     if (header.oldest_compatible_version > header.version) {
         LOG_MSG(error, "The map is v%d, but claims to be backwards compatible with v%d (which is impossible).\n", header.version, header.oldest_compatible_version);
@@ -120,7 +120,7 @@ bool load_map(const char* path, canvas_map& mapOut) {
 
     PHYSFS_seek(f, header.materials_offset);
     for (u32 i = 0; i < header.num_materials; i++) {
-        canvas_mat_header mat = {};
+        brush_mat_header mat = {};
         PHYSFS_readBytes(f, &mat, sizeof(mat));
         mapOut.materials[i] = mat.to_runtime_material();
     }

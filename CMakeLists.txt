@@ -41,9 +41,9 @@ add_executable(rtron
     src/rtron_opengl.cxx
     src/render_context.cxx
 
-    src/canvas/canvas.cxx
-    src/canvas/canvas_file.cxx
-    src/canvas/portal.cxx
+    src/brushmap/brushmap.cxx
+    src/brushmap/brushmap_file.cxx
+    src/brushmap/portal.cxx
 
     src/util/math.cxx
     src/util/camera.cxx

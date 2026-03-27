@@ -8,7 +8,7 @@
 #include <util/camera.hxx>
 #include "portal.hxx"
 
-typedef char canvas_filepath[16];
+typedef char shortpath_t[16];
 
 enum brushtype : u8 {
     BRUSH_INVALID = 0,
@@ -25,45 +25,32 @@ struct brushdef {
     u32 material_id = 0;
 };
 
-enum canvas_mat_type : u8 {
+enum brush_mat_type : u8 {
     MATERIAL_INVALID = 0,
     MATERIAL_TEXTURED,
     MATERIAL_COLOR,
 };
 
-struct canvas_material {
-    canvas_mat_type type;
+struct brush_material {
+    brush_mat_type type;
     glm::vec3 color; // For solid color materials
 
-    canvas_filepath albedo_path;
-    canvas_filepath normal_path;
+    shortpath_t albedo_path;
+    shortpath_t normal_path;
 
     bool loaded; // Whether all relevant GPU resources have been loaded
     gl_obj albedo;
     gl_obj normal;
 };
 
-struct canvas_map {
-    std::vector<canvas_material> materials;
+// A brush-based map.
+struct brushmap {
+    std::vector<brush_material> materials;
     std::vector<brushdef> brushes;
     std::vector<portaldef> portals;
-
-    class RayIterator {
-        const canvas_map& map;
-        bool done = false;
-        u32 portal_idx = 0;
-        glm::vec3 origin;
-        glm::vec3 direction;
-    public:
-        RayIterator(const canvas_map& map, glm::vec3 origin, glm::vec3 direction)
-            : map(map), origin(origin), direction(direction)
-        {
-        }
-        bool next_segment(glm::vec3& origin_out, glm::vec3& end_out);
-    };
 };
 
-void render_map(const canvas_map& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform);
+void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform);
 
 /// @brief Cast a ray at a portal
 ///

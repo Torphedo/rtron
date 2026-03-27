@@ -4,7 +4,7 @@
 
 #include "rtron_opengl.hxx"
 #include "action/action.hxx"
-#include "canvas/canvas_file.hxx"
+#include "brushmap/brushmap_file.hxx"
 
 namespace rtron {
     struct main {
@@ -13,7 +13,7 @@ namespace rtron {
         render_context ctx = render_context(1920, 1080);
         std::list<rtron::mesh> meshes;
         std::vector<rtron::mesh_instance> instances;
-        canvas_map map;
+        brushmap map;
 
         main() {
             actions["newPortal"] = action::bind(action::KEY_P);

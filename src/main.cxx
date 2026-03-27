@@ -4,7 +4,7 @@
 
 #include "rtron_opengl.hxx"
 #include "action/input.hxx"
-#include "canvas/canvas_file.hxx"
+#include "brushmap/brushmap_file.hxx"
 #include "render_context.hxx"
 #include "window_bootstrap.hxx"
 #include "assets.hxx"
@@ -18,7 +18,7 @@ void do_all_render_passes(rtron::main& state) {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
     render_context &ctx = state.ctx;
-    const canvas_map &map = state.map;
+    const brushmap &map = state.map;
     // Fill *only* the stencil buffer where the portal planes are
     {
         scope_timer timer("renderPortalStencilingPass");

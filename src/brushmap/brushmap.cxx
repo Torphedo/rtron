@@ -1,14 +1,14 @@
 #include <glad/glad.h>
-#include "canvas.hxx"
+#include "brushmap.hxx"
 #include <glm/gtx/intersect.hpp>
 
 #include "util/math.hxx"
 #include <render_context.hxx>
 
-void render_map(const canvas_map& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform) {
+void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform) {
     for (const brushdef& brush : map.brushes) {
         assert(brush.type == BRUSH_RECT);
-        const canvas_material& mat = map.materials[brush.material_id];
+        const brush_material& mat = map.materials[brush.material_id];
 
         const glm::mat4 proj_view = cam.proj_view();
         if (mat.type == MATERIAL_COLOR) {
@@ -58,23 +58,5 @@ bool portal_raycast(const portaldef& p, glm::vec3 &origin, glm::vec3 &dir, glm::
 
     origin = target_origin;
     dir = target_dir;
-    return true;
-}
-
-bool canvas_map::RayIterator::next_segment(glm::vec3 &origin_out, glm::vec3 &end_out) {
-    if (portal_idx >= map.portals.size()) {
-        return false;
-    }
-    const glm::vec3 old_origin = origin;
-    const portaldef p = map.portals[portal_idx++];
-
-    // This automatically updates our origin & direction to start at the exit
-    bool hit = portal_raycast(p, origin, direction, end_out);
-    if (!hit) {
-        return false;
-    }
-
-    // The caller needs to know where the ray started
-    origin_out = old_origin;
     return true;
 }

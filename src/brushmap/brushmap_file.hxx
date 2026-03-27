@@ -1,7 +1,7 @@
 #pragma once
 /// @brief On-disk structures for map data.
 
-#include "canvas.hxx"
+#include "brushmap.hxx"
 #include <string.h>
 
 enum {
@@ -12,23 +12,23 @@ enum {
 
 #define CANVAS_MAT_DEFAULT_TEXNAME "[no texture]"
 
-struct canvas_mat_header {
-    canvas_mat_type type = MATERIAL_INVALID;
+struct brush_mat_header {
+    brush_mat_type type = MATERIAL_INVALID;
     glm::vec3 color = {}; // For solid color materials
 
-    canvas_filepath albedo_path = CANVAS_MAT_DEFAULT_TEXNAME;
-    canvas_filepath normal_path = CANVAS_MAT_DEFAULT_TEXNAME;
+    shortpath_t albedo_path = CANVAS_MAT_DEFAULT_TEXNAME;
+    shortpath_t normal_path = CANVAS_MAT_DEFAULT_TEXNAME;
 
-    canvas_mat_header() = default;
-    canvas_mat_header(const canvas_material& o) noexcept
+    brush_mat_header() = default;
+    explicit brush_mat_header(const brush_material& o) noexcept
         : type(o.type), color(o.color)
     {
         memcpy(albedo_path, o.albedo_path, sizeof(albedo_path));
         memcpy(normal_path, o.normal_path, sizeof(normal_path));
     }
 
-    canvas_material to_runtime_material() const noexcept {
-        canvas_material out;
+    [[nodiscard]] brush_material to_runtime_material() const noexcept {
+        brush_material out;
         out.type = type;
         out.color = color;
         memcpy(out.albedo_path, albedo_path, sizeof(albedo_path));
@@ -37,7 +37,7 @@ struct canvas_mat_header {
     }
 };
 
-struct canvas_headerv1 {
+struct brushmap_headerv1 {
     u32 magic = FMAP_MAGIC;
     u16 version = FMAP_CURRENT_VERSION;
     // A loader that supports this version can safely read this file.
@@ -55,7 +55,7 @@ struct canvas_headerv1 {
     u8 pad[18] = {};
 
     u32 materials_size() const noexcept {
-        return sizeof(canvas_mat_header) * num_materials;
+        return sizeof(brush_mat_header) * num_materials;
     }
 
     u32 portals_size() const noexcept {
@@ -66,16 +66,16 @@ struct canvas_headerv1 {
         return sizeof(brushdef) * num_brushes;
     }
 };
-static_assert(sizeof(canvas_headerv1) == 0x30);
+static_assert(sizeof(brushmap_headerv1) == 0x30);
 
 /// Save a map to a file
 /// @param map The map to save
 /// @param path PhysicsFS filepath of the map file
 /// @return Whether the map was saved correctly
-bool save_map(const canvas_map& map, const char* path);
+bool save_map(const brushmap& map, const char* path);
 
 /// Load a map from a file
 /// @param path PhysicsFS filepath of the map file
 /// @param mapOut Location to receive the map data
 /// @return Whether the map was loaded correctly
-bool load_map(const char* path, canvas_map& mapOut);
+bool load_map(const char* path, brushmap& mapOut);
