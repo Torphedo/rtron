@@ -10,19 +10,6 @@
 #include "rtron_skeleton.hxx"
 
 namespace rtron {
-    // Static index buffer wrapper
-    struct index_buffer {
-        // OpenGL object to bind to GL_ELEMENT_ARRAY_BUFFER
-        gl_obj obj = 0;
-        u32 vertbuf_idx = 0;
-        u32 num_indices = 0;
-        u16 joint_idx = 0;
-
-        index_buffer() = default;
-        index_buffer(const void* indices, u32 buf_size);
-        void destroy() noexcept;
-    };
-
     gl_obj upload_index_buffer(const void* indices, u32 num_indices);
     void apply_attributes(gl_obj vao, gl_obj vbo, u32 vertex_size, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]);
 
@@ -33,6 +20,9 @@ namespace rtron {
         u16 vertex_size = 0;
         gl_obj vbo = 0;
         gl_obj vao = 0;
+        gl_obj idxbuf = 0;
+        u32 num_indices = 0;
+        u16 joint_idx = 0;
         gl_obj color_texture = 0;
         gl_obj normal_texture = 0;
 
@@ -44,19 +34,15 @@ namespace rtron {
 
         // Constructor
         // Check the [initialized] field to see if it failed
-        bool setup(const void* buffer, u32 buffer_size) noexcept;
+        bool setup(const void* vertices, u32 vertbuf_size, const u16* indices, u32 num_indices) noexcept;
         // Destructor
         void destroy() noexcept;
-
-        /// @brief Upload the current vertex format settings to OpenGL
-        bool apply_attributes() const noexcept;
     };
 
     struct mesh_instance;
 
     struct mesh {
         std::vector<vertex_buffer> gl_vertbufs;
-        std::vector<index_buffer> idxbufs;
         rtron::armature skeleton;
         bool active = true; // Whether to render this mesh
         u32 index_mode = GL_TRIANGLES;

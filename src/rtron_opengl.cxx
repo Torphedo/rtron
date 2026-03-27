@@ -19,19 +19,9 @@ gl_obj rtron::upload_index_buffer(const void* indices, u32 num_indices) {
     return obj;
 }
 
-rtron::index_buffer::index_buffer(const void* indices, u32 num_indices)
-    : num_indices(num_indices)
-{
-    obj = upload_index_buffer(indices, num_indices);
-}
-
-void rtron::index_buffer::destroy() noexcept {
-    glDeleteBuffers(1, &obj);
-}
-
 /* === Static vertex buffer implementation === */
 
-bool rtron::vertex_buffer::setup(const void* buffer, u32 buffer_size) noexcept {
+bool rtron::vertex_buffer::setup(const void* vertices, u32 vertbuf_size, const u16* indices, u32 num_indices) noexcept {
     if (initialized) {
         return true; // Don't setup twice and leak OpenGL objects
     }
@@ -47,9 +37,11 @@ bool rtron::vertex_buffer::setup(const void* buffer, u32 buffer_size) noexcept {
     }
 
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
-    glBufferData(GL_ARRAY_BUFFER, buffer_size, buffer, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, vertbuf_size, vertices, GL_STATIC_DRAW);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     rtron::apply_attributes(vao, vbo, vertex_size, attributes);
+    idxbuf = upload_index_buffer(indices, num_indices);
+    this->num_indices = num_indices;
 
     initialized = true;
     return true;
@@ -58,6 +50,7 @@ bool rtron::vertex_buffer::setup(const void* buffer, u32 buffer_size) noexcept {
 void rtron::vertex_buffer::destroy() noexcept {
     glDeleteVertexArrays(1, &vao);
     glDeleteBuffers(1, &vbo);
+    glDeleteBuffers(1, &idxbuf);
 }
 
 static const u16 gl_type_table[DATA_TYPE_COUNT] = {
@@ -93,16 +86,15 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         return;
     }
 
-    for (const index_buffer& idxbuf : idxbufs) {
-        const vertex_buffer& gl_vertbuf = gl_vertbufs[idxbuf.vertbuf_idx];
-        if (!gl_vertbuf.active) {
+    for (const vertex_buffer& vertbuf : gl_vertbufs) {
+        if (!vertbuf.active) {
             continue;
         }
 
-        glBindVertexArray(gl_vertbuf.vao);
+        glBindVertexArray(vertbuf.vao);
 
         const glm::vec3 facing = ctx.cam.facing();
-        glm::mat4 xform = instance.transform(idxbuf.joint_idx);
+        glm::mat4 xform = instance.transform(vertbuf.joint_idx);
         glm::mat4 cam_xform = ctx.cam.proj_view();
 
         glm::mat4 pvm = cam_xform * portal_xform * xform;
@@ -112,20 +104,20 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         glUniformMatrix4fv(ctx.uniform_skin_xforms, instance.skin_pose.size(), GL_FALSE, (float*)instance.skin_pose.data());
 
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, ctx.textures[gl_vertbuf.color_texture]);
+        glBindTexture(GL_TEXTURE_2D, ctx.textures[vertbuf.color_texture]);
 
         glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, ctx.textures[gl_vertbuf.normal_texture]);
+        glBindTexture(GL_TEXTURE_2D, ctx.textures[vertbuf.normal_texture]);
 
         // Draw normally
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, idxbuf.obj);
-        glDrawElements(index_mode, idxbuf.num_indices, GL_UNSIGNED_SHORT, 0);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, vertbuf.idxbuf);
+        glDrawElements(index_mode, vertbuf.num_indices, GL_UNSIGNED_SHORT, 0);
 
-        if (gl_vertbuf.outline) {
+        if (vertbuf.outline) {
             ScopedShader s(ctx, ctx.outline_shader);
             // The better outline method is to move vertices out by their normal.
             // If there's no normals, we scale it instead.
-            const bool has_normal = gl_vertbuf.attributes[ATTRIBUTE_NORMAL].exists;
+            const bool has_normal = vertbuf.attributes[ATTRIBUTE_NORMAL].exists;
             if (!has_normal) {
                 xform = glm::scale(xform, glm::vec3(1.1f, 1.1f, 1.1f));
                 pvm = cam_xform * xform;
@@ -134,7 +126,7 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
 
             // Render the mesh inside out to create an outline.
             glCullFace(GL_FRONT);
-            glDrawElements(index_mode, idxbuf.num_indices, GL_UNSIGNED_SHORT, 0);
+            glDrawElements(index_mode, vertbuf.num_indices, GL_UNSIGNED_SHORT, 0);
             glCullFace(GL_BACK);
         }
     }
@@ -145,10 +137,6 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
 }
 
 void rtron::mesh::destroy() noexcept {
-    for (index_buffer& idxbuf : idxbufs) {
-        idxbuf.destroy();
-    }
-
     for (vertex_buffer& vertbuf : gl_vertbufs) {
         vertbuf.destroy();
     }

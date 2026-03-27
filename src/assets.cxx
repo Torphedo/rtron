@@ -312,14 +312,14 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
     }
 
     // Copy indices
-    rtron::index_buffer ib = {};
+    const u16* src_idxbuf = nullptr;
+    u32 num_indices = 0;
     if (prim.indices) {
         const cgltf_accessor* acc = prim.indices;
         const cgltf_buffer_view* view = acc->buffer_view;
-        const void* src_idxbuf = (u8*)view->buffer->data + view->offset + acc->offset;
+        src_idxbuf = (u16*)((u8*)view->buffer->data + view->offset + acc->offset);
 
-        const u32 num_indices = u32(acc->count);
-        ib = rtron::index_buffer(src_idxbuf, num_indices);
+        num_indices = u32(acc->count);
     }
 
     if (mat->has_pbr_metallic_roughness) {
@@ -339,10 +339,8 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
     }
 
     // Store in output
-    ib.vertbuf_idx = out_mesh.gl_vertbufs.size();
-    vb.setup(buffer, buffer_size);
+    vb.setup(buffer, buffer_size, src_idxbuf, num_indices);
     out_mesh.gl_vertbufs.push_back(vb);
-    out_mesh.idxbufs.push_back(ib);
     return true;
 }
 
