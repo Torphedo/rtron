@@ -5,6 +5,7 @@
 
 #include <cgltf.h>
 #include <stb_image.h>
+#include <common/vmem.h>
 
 #include "data_types.hxx"
 #include "rtron_opengl.hxx"
@@ -140,6 +141,92 @@ parsed_obj obj_load(const char* text) {
     return out;
 }
 
+/// Load a texture supported by stb_image.h
+/// @param data The image buffer
+/// @param size The size of the image data
+/// @return The OpenGL texture ID, or 0 on failure
+gl_obj load_texture_stbi(const void* data, u32 size) {
+    gl_obj out = 0;
+    glGenTextures(1, &out);
+    if (out == 0) {
+        return 0;
+    }
+
+    if (false) {
+        fail:
+        glDeleteTextures(1, &out);
+        return 0;
+    }
+
+    int x, y, channels;
+    void* decoded = stbi_load_from_memory((const stbi_uc*)data, size, &x, &y, &channels, 0);
+    if (!decoded) {
+        goto fail;
+    }
+
+    u32 gl_format = GL_RED;
+    switch (channels) {
+        case 2:
+            gl_format = GL_RG;
+            break;
+        case 3:
+            gl_format = GL_RGB;
+            break;
+        case 4:
+            gl_format = GL_RGBA;
+            break;
+        default:
+            break;
+    }
+
+    // Upload to GPU & free CPU buffer
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, out);
+    glTexImage2D(GL_TEXTURE_2D, 0, gl_format, x, y, 0, gl_format, GL_UNSIGNED_BYTE, decoded);
+    glGenerateMipmap(GL_TEXTURE_2D);
+    free(decoded);
+    return out;
+}
+
+gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint) {
+    const bool hint_png = (strcmp(mime_hint, "image/png") == 0);
+    const bool hint_jpeg = (strcmp(mime_hint, "image/jpeg") == 0);
+    gl_obj out = 0;
+
+    out = load_texture_stbi(data, size);
+    if (out != 0) {
+        return out;
+    }
+
+    // TODO: The Bobtail DDS parser should take a buffer to work with PhysicsFS
+    // TODO: Add DDS support
+
+    return 0;
+}
+
+gl_obj load_texture_file(const char* path) {
+    PHYSFS_File* f = PHYSFS_openRead(path);
+    if (!f) {
+        LOG_MSG(error, "Failed to open '%s' via PhysicsFS\n", path);
+        return 0;
+    }
+
+    const u32 size = PHYSFS_fileLength(f);
+    void* buf = malloc(size);
+    if (!buf) {
+        LOG_MSG(error, "Failed to allocate %d bytes for '%s'\n", size, path);
+        return 0;
+    }
+
+    PHYSFS_readBytes(f, buf, size);
+    PHYSFS_close(f);
+    gl_obj texture = load_texture_memory(buf, size);
+
+    free(buf);
+    return texture;
+}
+
+
 // Convert CGLTF component enum to ours
 static data_type map_component_type(cgltf_component_type t) {
     switch (t) {
@@ -192,37 +279,9 @@ gl_obj load_cgltf_texture(const cgltf_texture& tex) {
     const char* mime_type = tex.image->mime_type;
     const auto* buffer = image->buffer_view->buffer;
     const stbi_uc* data = (u8*)buffer->data + image->buffer_view->offset;
-    const bool png = (strcmp(mime_type, "image/png") == 0);
-    const bool jpeg = (strcmp(mime_type, "image/jpeg") == 0);
 
-    if (png || jpeg) {
-        int x, y, channels;
-        void* decoded = stbi_load_from_memory(data, image->buffer_view->size, &x, &y, &channels, 0);
-
-        gl_obj out;
-        glGenTextures(1, &out);
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, out);
-
-        u32 gl_format = GL_RED;
-        switch (channels) {
-        case 2:
-            gl_format = GL_RG;
-            break;
-        case 3:
-            gl_format = GL_RGB;
-            break;
-        case 4:
-            gl_format = GL_RGBA;
-            break;
-        default:
-            break;
-        }
-
-        // Upload to GPU & free CPU buffer
-        glTexImage2D(GL_TEXTURE_2D, 0, gl_format, x, y, 0, gl_format, GL_UNSIGNED_BYTE, decoded);
-        glGenerateMipmap(GL_TEXTURE_2D);
-        free(decoded);
+    gl_obj out = load_texture_memory(data, image->buffer_view->size, mime_type);
+    if (out != 0) {
         return out;
     }
 
