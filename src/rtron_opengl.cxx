@@ -31,7 +31,7 @@ void rtron::index_buffer::destroy() noexcept {
 
 /* === Static vertex buffer implementation === */
 
-bool rtron::vertex_buffer::setup() noexcept {
+bool rtron::vertex_buffer::setup(const void* buffer, u32 buffer_size) noexcept {
     if (initialized) {
         return true; // Don't setup twice and leak OpenGL objects
     }
@@ -46,34 +46,18 @@ bool rtron::vertex_buffer::setup() noexcept {
         return false;
     }
 
-    initialized = true;
-    if (!upload_vertex_buf(buffer, buffer_size)) {
-        return false;
-    }
-    if (!apply_attributes()) {
-        return false;
-    }
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBufferData(GL_ARRAY_BUFFER, buffer_size, buffer, GL_STATIC_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    rtron::apply_attributes(vao, vbo, vertex_size, attributes);
 
+    initialized = true;
     return true;
 }
 
 void rtron::vertex_buffer::destroy() noexcept {
     glDeleteVertexArrays(1, &vao);
     glDeleteBuffers(1, &vbo);
-}
-
-bool rtron::vertex_buffer::upload_vertex_buf(const void* buf, u32 size) noexcept {
-    if (!initialized) {
-        return false;
-    }
-
-    buffer = buf;
-    buffer_size = size;
-    glBindBuffer(GL_ARRAY_BUFFER, vbo);
-    glBufferData(GL_ARRAY_BUFFER, size, buf, GL_STATIC_DRAW);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-
-    return true;
 }
 
 static const u16 gl_type_table[DATA_TYPE_COUNT] = {
@@ -83,15 +67,11 @@ static const u16 gl_type_table[DATA_TYPE_COUNT] = {
     GL_FLOAT, GL_DOUBLE,
 };
 
-bool rtron::vertex_buffer::apply_attributes() const noexcept {
-    if (!initialized) {
-        return false;
-    }
-
+void rtron::apply_attributes(gl_obj vao, gl_obj vbo, u32 vertex_size, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]) {
     glBindVertexArray(vao);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
 
-    for (u32 i = 0; i < ARRAY_SIZE(attributes); i++) {
+    for (u32 i = 0; i < ATTRIBUTE_ENUM_MAX; i++) {
         const vertex_attribute attr = attributes[i];
         if (!attr.exists) {
             continue;
@@ -101,12 +81,11 @@ bool rtron::vertex_buffer::apply_attributes() const noexcept {
 
         // Update vertex format w/ OpenGL
         glEnableVertexAttribArray(i);
-        glVertexAttribPointer(i, attr.components, gl_type, attr.normalized, this->vertex_size, (void*)(u64)attr.offset);
+        glVertexAttribPointer(i, attr.components, gl_type, attr.normalized, vertex_size, (void*)(u64)attr.offset);
     }
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
-    
-    return true;
+
 }
 
 void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instance, glm::mat4 portal_xform) const noexcept {

@@ -24,14 +24,13 @@ namespace rtron {
     };
 
     gl_obj upload_index_buffer(const void* indices, u32 num_indices);
+    void apply_attributes(gl_obj vao, gl_obj vbo, u32 vertex_size, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]);
 
     // Static vertex buffer wrapper
     struct vertex_buffer {
         vertex_attribute attributes[ATTRIBUTE_ENUM_MAX] = {};
         // The offset of the *entry*, not of the 0x16 chunk.
         u16 vertex_size = 0;
-        u32 buffer_size = 0;
-        const void* buffer = nullptr;
         gl_obj vbo = 0;
         gl_obj vao = 0;
         gl_obj color_texture = 0;
@@ -45,15 +44,9 @@ namespace rtron {
 
         // Constructor
         // Check the [initialized] field to see if it failed
-        bool setup() noexcept;
+        bool setup(const void* buffer, u32 buffer_size) noexcept;
         // Destructor
         void destroy() noexcept;
-
-        /// @brief Upload/update the GPU-side vertex buffer.
-        ///
-        /// @param buf The vertex buffer to upload
-        /// @param size The size of the vertex buffer
-        bool upload_vertex_buf(const void* buf, u32 size) noexcept;
 
         /// @brief Upload the current vertex format settings to OpenGL
         bool apply_attributes() const noexcept;

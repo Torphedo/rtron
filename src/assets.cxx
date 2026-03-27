@@ -233,8 +233,6 @@ gl_obj load_cgltf_texture(const cgltf_texture& tex) {
 
 bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, render_context& ctx) {
     const cgltf_material* mat = prim.material;
-    rtron::vertex_buffer vb = {};
-    rtron::index_buffer ib = {};
 
     // Compute vertex size by summing all attribute sizes
     u16 vertex_size = 0;
@@ -245,18 +243,19 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
 
     // Build vertex buffer
     const size_t vertex_count = prim.attributes[0].data->count;
-    vb.vertex_size = vertex_size;
-    vb.buffer_size = u32(vertex_size * vertex_count);
+    const u32 buffer_size = u32(vertex_size * vertex_count);
 
-    u8* buffer = (u8*)calloc(1, vb.buffer_size + vertex_size);
+    u8* buffer = (u8*)calloc(1, buffer_size + vertex_size);
     if (!buffer) {
-        LOG_MSG(error, "Failed to allocate %d bytes for vertex buffer.\n", vb.buffer_size);
+        LOG_MSG(error, "Failed to allocate %d bytes for vertex buffer.\n", buffer_size);
         return false;
     }
 
     // Fill attribute descriptors
     u16 running_offset = 0;
 
+    rtron::vertex_buffer vb = {};
+    vb.vertex_size = vertex_size;
     for (size_t i = 0; i < prim.attributes_count; ++i) {
         const cgltf_attribute& attr = prim.attributes[i];
         const attribute_idx idx = map_attribute(attr.type);
@@ -312,9 +311,8 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
         }
     }
 
-    vb.buffer = buffer;
-
     // Copy indices
+    rtron::index_buffer ib = {};
     if (prim.indices) {
         const cgltf_accessor* acc = prim.indices;
         const cgltf_buffer_view* view = acc->buffer_view;
@@ -342,6 +340,7 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
 
     // Store in output
     ib.vertbuf_idx = out_mesh.gl_vertbufs.size();
+    vb.setup(buffer, buffer_size);
     out_mesh.gl_vertbufs.push_back(vb);
     out_mesh.idxbufs.push_back(ib);
     return true;
@@ -431,10 +430,6 @@ bool load_mesh_from_gltf(const char* path, std::list<rtron::mesh>& out, std::vec
 
         // Read inverse bind matrices from the skin
         load_skin_cgltf(data, node, new_mesh.skeleton);
-
-        for (auto& vbuf : new_mesh.gl_vertbufs) {
-            vbuf.setup();
-        }
 
         out_instances.emplace_back(new_mesh);
     }
