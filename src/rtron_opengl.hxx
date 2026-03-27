@@ -13,36 +13,42 @@ namespace rtron {
     gl_obj upload_index_buffer(const void* indices, u32 num_indices);
     void apply_attributes(gl_obj vao, gl_obj vbo, u32 vertex_size, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]);
 
-    // Static vertex buffer wrapper
-    struct vertex_buffer {
+    // A static mesh, analagous to a GLTF primitive.
+    struct primitive {
         vertex_attribute attributes[ATTRIBUTE_ENUM_MAX] = {};
-        // The offset of the *entry*, not of the 0x16 chunk.
-        u16 vertex_size = 0;
         gl_obj vbo = 0;
         gl_obj vao = 0;
         gl_obj idxbuf = 0;
-        u32 num_indices = 0;
-        u16 joint_idx = 0;
         gl_obj color_texture = 0;
         gl_obj normal_texture = 0;
+        u16 vertex_size = 0;
+        u32 num_indices = 0;
+        u16 joint_idx = 0;
 
         bool active = true; // Whether to render this mesh
-        bool wireframe = false;
         bool outline = true;
 
         bool initialized = false;
 
-        // Constructor
-        // Check the [initialized] field to see if it failed
+        /// @brief Constructor
+        ///
+        /// Before calling this, fill out the vertex attributes and vertex size.
+        /// Check the [initialized] field to see if it failed.
+        /// @param vertices
+        /// @param vertbuf_size
+        /// @param indices
+        /// @param num_indices
+        /// @return
         bool setup(const void* vertices, u32 vertbuf_size, const u16* indices, u32 num_indices) noexcept;
-        // Destructor
+
+        /// @brief Destroy all OpenGL resources
         void destroy() noexcept;
     };
 
     struct mesh_instance;
 
     struct mesh {
-        std::vector<vertex_buffer> gl_vertbufs;
+        std::vector<primitive> primitives;
         rtron::armature skeleton;
         bool active = true; // Whether to render this mesh
         u32 index_mode = GL_TRIANGLES;

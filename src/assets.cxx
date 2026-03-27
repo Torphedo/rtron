@@ -231,6 +231,45 @@ gl_obj load_cgltf_texture(const cgltf_texture& tex) {
     return 0;
 }
 
+u16 load_attributes_cgltf(const cgltf_primitive& prim, vertex_attribute* attributes, u32 num_attributes) {
+    u16 running_offset = 0;
+    for (size_t i = 0; i < prim.attributes_count; ++i) {
+        const cgltf_attribute& attr = prim.attributes[i];
+        const attribute_idx idx = map_attribute(attr.type);
+        const cgltf_accessor* acc = attr.data;
+
+        const bool unsupported = (idx == ATTRIBUTE_ENUM_MAX);
+        const bool out_of_bounds = (idx >= num_attributes);
+        if (unsupported || out_of_bounds) {
+            continue;
+        }
+
+        if (attributes[idx].exists) {
+            continue; // This is a second instance of an attribute we aleady know about
+        }
+
+        vertex_attribute& out = attributes[idx];
+        out.exists = true;
+        out.offset = running_offset;
+        out.components = cgltf_num_components(acc->type);
+        out.normalized = acc->normalized;
+
+        // CGLTF wants to convert everything to f32/u32 and doesn't have an
+        // easy way to do a direct native format copy.
+        // TODO: Do this with memcpy() or something and keep original attribute format
+        // out.type = map_component_type(acc->component_type);
+        if (acc->component_type == cgltf_component_type_r_32f) {
+            out.type = DATA_TYPE_FLOAT;
+        } else {
+            out.type = DATA_TYPE_U32;
+        }
+
+        running_offset += sizeof_type(out.type) * out.components;
+    }
+
+    return running_offset;
+}
+
 bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, render_context& ctx) {
     const cgltf_material* mat = prim.material;
 
@@ -252,40 +291,9 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
     }
 
     // Fill attribute descriptors
-    u16 running_offset = 0;
-
-    rtron::vertex_buffer vb = {};
+    rtron::primitive vb = {};
+    load_attributes_cgltf(prim, vb.attributes, ARRAY_SIZE(vb.attributes));
     vb.vertex_size = vertex_size;
-    for (size_t i = 0; i < prim.attributes_count; ++i) {
-        const cgltf_attribute& attr = prim.attributes[i];
-        const attribute_idx idx = map_attribute(attr.type);
-        const cgltf_accessor* acc = attr.data;
-        if (idx == ATTRIBUTE_ENUM_MAX) {
-            continue; // Unsupported attribute
-        }
-
-        if (vb.attributes[idx].exists) {
-            continue; // This is a second instance of an attribute we aleady know about
-        }
-
-        vertex_attribute& out = vb.attributes[idx];
-        out.exists = true;
-        out.offset = running_offset;
-        out.components = cgltf_num_components(acc->type);
-        out.normalized = acc->normalized;
-
-        // CGLTF wants to convert everything to f32/u32 and doesn't have an
-        // easy way to do a direct native format copy.
-        // TODO: Do this with memcpy() or something and keep original attribute format
-        // out.type = map_component_type(acc->component_type);
-        if (acc->component_type == cgltf_component_type_r_32f) {
-            out.type = DATA_TYPE_FLOAT;
-        } else {
-            out.type = DATA_TYPE_U32;
-        }
-
-        running_offset += sizeof_type(out.type) * out.components;
-    }
 
     // Read each component into our buffer 1 at a time for each vertex
     for (size_t vertIdx = 0; vertIdx < vertex_count; vertIdx++) {
@@ -340,7 +348,7 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
 
     // Store in output
     vb.setup(buffer, buffer_size, src_idxbuf, num_indices);
-    out_mesh.gl_vertbufs.push_back(vb);
+    out_mesh.primitives.push_back(vb);
     return true;
 }
 
