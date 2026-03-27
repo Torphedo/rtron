@@ -56,7 +56,11 @@ out vec2 uv;
 void main() {
     vec3 pos = cubePos(gl_VertexID);
     gl_Position = pvm * vec4(pos, 1.0);
+
     normal = cubeNormal(gl_VertexID);
+
+    // TODO: Make UVs dependent on normal in some way so it looks right on all axes
+    // TODO: Add bitangents and/or TBN matrix for normal mapping
     uv = pos.xy + 0.5;
 }
 )";

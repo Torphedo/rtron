@@ -6,6 +6,7 @@
 #include <render_context.hxx>
 
 void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform) {
+    ScopedShader shaderBind(ctx, ctx.cube_shader);
     for (const brushdef& brush : map.brushes) {
         assert(brush.type == BRUSH_RECT);
         const brush_material& mat = map.materials[brush.material_id];
@@ -16,6 +17,9 @@ void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm
         } else {
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, mat.albedo);
+            glActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, mat.normal);
+
             ctx.draw_cube(brush.origin, brush.extent, mat.color, proj_view * portal_xform);
             glBindTexture(GL_TEXTURE_2D, 0);
         }

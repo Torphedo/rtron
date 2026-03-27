@@ -17,6 +17,6 @@ void rtron::main::render_scene(glm::mat4 portal_xform) {
     for (rtron::mesh_instance& inst : instances) {
         inst.render(ctx, portal_xform);
     }
-    ctx.unbind();
     render_map(map, ctx.cam, ctx, portal_xform);
+    ctx.unbind();
 }

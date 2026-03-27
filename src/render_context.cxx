@@ -181,6 +181,7 @@ void render_context::set_shader(gl_obj shader, bool force) noexcept {
     uniform_sampler_albedo = glGetUniformLocation(active_shader, "albedo_texture");
     uniform_sampler_normal = glGetUniformLocation(active_shader, "normal_texture");
     uniform_sampler_lightmap = glGetUniformLocation(active_shader, "lightmap_texture");
+    bind();
 }
 void render_context::invoke_primitive_shader(gl_obj shader, u32 index_mode, glm::vec3 color, glm::mat4 pvm, u32 index_count) {
     ScopedShader temp(*this, shader);
