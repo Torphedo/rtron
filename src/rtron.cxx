@@ -14,6 +14,10 @@ void rtron::main::update() {
         save_map(map, "basic.fmap");
     }
 
+    if (actions["newBrush"].rising_edge()) {
+        map.brushes.emplace_back(BRUSH_RECT);
+    }
+
     for (rtron::mesh_instance& inst : instances) {
         inst.update_animation(0, ctx.delta_time);
         inst.update_skinning(0, ctx.delta_time);

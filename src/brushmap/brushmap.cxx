@@ -23,10 +23,9 @@ void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm
             ctx.draw_cube(brush.origin, brush.extent, mat.color, proj_view * portal_xform);
             glBindTexture(GL_TEXTURE_2D, 0);
         }
-
-        glBindVertexArray(0);
-        glUseProgram(0);
     }
+    glBindVertexArray(0);
+    glUseProgram(0);
 }
 
 bool portal_raycast(const portaldef& p, glm::vec3 &origin, glm::vec3 &dir, glm::vec3 &end_out) {

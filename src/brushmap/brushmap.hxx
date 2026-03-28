@@ -21,8 +21,11 @@ struct brushdef {
     glm::vec3 origin = {};
     // X/Y/Z radius.
     // For rectangles, the "radius" is the distance from center to one side.
-    glm::vec3 extent = {};
+    glm::vec3 extent = {1, 1, 1};
     u32 material_id = 0;
+
+    brushdef() = default;
+    explicit brushdef(brushtype type) : type(type) { }
 };
 
 enum brush_mat_type : u8 {
