@@ -51,6 +51,8 @@ struct brushmap {
     std::vector<brush_material> materials;
     std::vector<brushdef> brushes;
     std::vector<portaldef> portals;
+
+    u32 selected_brush = 0;
 };
 
 void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform);

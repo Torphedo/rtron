@@ -2,4 +2,10 @@
 #include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
 
+// Find the rotation between 2 vectors
 glm::mat4 rotation_between(glm::vec3 source, glm::vec3 target);
+
+/// Find the nearest basis vector (axis) to a normalized direction vector
+/// @param v A normalized direction vector
+/// @return The closest basis vector
+glm::vec3 nearest_axis(glm::vec3 v);

@@ -1,5 +1,6 @@
 #include "rtron.hxx"
 #include "util/scope_timer.hxx"
+#include "util/math.hxx"
 
 void rtron::main::register_binds() {
     actions["newPortal"] = action::bind(action::KEY_P);
@@ -10,6 +11,11 @@ void rtron::main::register_binds() {
 
 void rtron::main::update() {
     ctx.update(ctx.window);
+    for (rtron::mesh_instance& inst : instances) {
+        inst.update_animation(0, ctx.delta_time);
+        inst.update_skinning(0, ctx.delta_time);
+    }
+
     if (actions["saveMap"].rising_edge()) {
         save_map(map, "basic.fmap");
     }
@@ -18,10 +24,12 @@ void rtron::main::update() {
         map.brushes.emplace_back(BRUSH_RECT);
     }
 
-    for (rtron::mesh_instance& inst : instances) {
-        inst.update_animation(0, ctx.delta_time);
-        inst.update_skinning(0, ctx.delta_time);
-    }
+    // Allow for moving brushes around
+    const glm::vec2 scroll_delta = action::input.scroll - action::prev_input.scroll;
+    const glm::vec3 forward_axis = nearest_axis(ctx.cam.facing());
+    const glm::vec3 side_axis = nearest_axis(ctx.cam.right());
+    brushdef& b = map.brushes.at(map.selected_brush);
+    b.origin += (forward_axis * scroll_delta.y) - (side_axis * scroll_delta.x);
 }
 
 void rtron::main::render_scene(glm::mat4 portal_xform) {
