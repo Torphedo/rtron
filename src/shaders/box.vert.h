@@ -5,33 +5,35 @@ uniform mat4 pvm;
 struct Vertex {
     vec3 pos;
     vec3 normal;
+    vec3 tangent;
+    vec2 uv;
 };
 
 const Vertex verts[24] = Vertex[](
-    Vertex(vec3(+0.5,+0.5,+0.5), vec3(0,0,1)), // +Z
-    Vertex(vec3(-0.5,+0.5,+0.5), vec3(0,0,1)),
-    Vertex(vec3(+0.5,-0.5,+0.5), vec3(0,0,1)),
-    Vertex(vec3(-0.5,-0.5,+0.5), vec3(0,0,1)),
-    Vertex(vec3(+0.5,+0.5,-0.5), vec3(0,0,-1)), // -Z
-    Vertex(vec3(-0.5,+0.5,-0.5), vec3(0,0,-1)),
-    Vertex(vec3(+0.5,-0.5,-0.5), vec3(0,0,-1)),
-    Vertex(vec3(-0.5,-0.5,-0.5), vec3(0,0,-1)),
-    Vertex(vec3(+0.5,+0.5,+0.5), vec3(1,0,0)), // +X
-    Vertex(vec3(+0.5,+0.5,-0.5), vec3(1,0,0)),
-    Vertex(vec3(+0.5,-0.5,+0.5), vec3(1,0,0)),
-    Vertex(vec3(+0.5,-0.5,-0.5), vec3(1,0,0)),
-    Vertex(vec3(-0.5,+0.5,+0.5), vec3(-1,0,0)), // -X
-    Vertex(vec3(-0.5,+0.5,-0.5), vec3(-1,0,0)),
-    Vertex(vec3(-0.5,-0.5,+0.5), vec3(-1,0,0)),
-    Vertex(vec3(-0.5,-0.5,-0.5), vec3(-1,0,0)),
-    Vertex(vec3(+0.5,+0.5,+0.5), vec3(0,1,0)), // +Y
-    Vertex(vec3(-0.5,+0.5,+0.5), vec3(0,1,0)),
-    Vertex(vec3(+0.5,+0.5,-0.5), vec3(0,1,0)),
-    Vertex(vec3(-0.5,+0.5,-0.5), vec3(0,1,0)),
-    Vertex(vec3(+0.5,-0.5,+0.5), vec3(0,-1,0)), // -Y
-    Vertex(vec3(-0.5,-0.5,+0.5), vec3(0,-1,0)),
-    Vertex(vec3(+0.5,-0.5,-0.5), vec3(0,-1,0)),
-    Vertex(vec3(-0.5,-0.5,-0.5), vec3(0,-1,0))
+    Vertex(vec3(+0.5,+0.5,+0.5), vec3(0,0,1), vec3(0,1,0), vec2(1, 1)), // +Z
+    Vertex(vec3(-0.5,+0.5,+0.5), vec3(0,0,1), vec3(0,1,0), vec2(0, 1)),
+    Vertex(vec3(+0.5,-0.5,+0.5), vec3(0,0,1), vec3(0,1,0), vec2(1, 0)),
+    Vertex(vec3(-0.5,-0.5,+0.5), vec3(0,0,1), vec3(0,1,0), vec2(0, 0)),
+    Vertex(vec3(+0.5,+0.5,-0.5), vec3(0,0,-1), vec3(0,-1,0), vec2(1, 1)), // -Z
+    Vertex(vec3(-0.5,+0.5,-0.5), vec3(0,0,-1), vec3(0,-1,0), vec2(0, 1)),
+    Vertex(vec3(+0.5,-0.5,-0.5), vec3(0,0,-1), vec3(0,-1,0), vec2(1, 0)),
+    Vertex(vec3(-0.5,-0.5,-0.5), vec3(0,0,-1), vec3(0,-1,0), vec2(0, 0)),
+    Vertex(vec3(+0.5,+0.5,+0.5), vec3(1,0,0), vec3(0,0,1), vec2(1, 1)), // +X
+    Vertex(vec3(+0.5,+0.5,-0.5), vec3(1,0,0), vec3(0,0,1), vec2(0, 1)),
+    Vertex(vec3(+0.5,-0.5,+0.5), vec3(1,0,0), vec3(0,0,1), vec2(1, 0)),
+    Vertex(vec3(+0.5,-0.5,-0.5), vec3(1,0,0), vec3(0,0,1), vec2(0, 0)),
+    Vertex(vec3(-0.5,+0.5,+0.5), vec3(-1,0,0), vec3(0,0,-1), vec2(1, 1)), // -X
+    Vertex(vec3(-0.5,+0.5,-0.5), vec3(-1,0,0), vec3(0,0,-1), vec2(0, 1)),
+    Vertex(vec3(-0.5,-0.5,+0.5), vec3(-1,0,0), vec3(0,0,-1), vec2(1, 0)),
+    Vertex(vec3(-0.5,-0.5,-0.5), vec3(-1,0,0), vec3(0,0,-1), vec2(0, 0)),
+    Vertex(vec3(+0.5,+0.5,+0.5), vec3(0,1,0), vec3(1,0,0), vec2(1, 1)), // +Y
+    Vertex(vec3(-0.5,+0.5,+0.5), vec3(0,1,0), vec3(1,0,0), vec2(0, 1)),
+    Vertex(vec3(+0.5,+0.5,-0.5), vec3(0,1,0), vec3(1,0,0), vec2(1, 0)),
+    Vertex(vec3(-0.5,+0.5,-0.5), vec3(0,1,0), vec3(1,0,0), vec2(0, 0)),
+    Vertex(vec3(+0.5,-0.5,+0.5), vec3(0,-1,0), vec3(-1,0,0), vec2(1, 1)), // -Y
+    Vertex(vec3(-0.5,-0.5,+0.5), vec3(0,-1,0), vec3(-1,0,0), vec2(0, 1)),
+    Vertex(vec3(+0.5,-0.5,-0.5), vec3(0,-1,0), vec3(-1,0,0), vec2(1, 0)),
+    Vertex(vec3(-0.5,-0.5,-0.5), vec3(0,-1,0), vec3(-1,0,0), vec2(0, 0))
 );
 
 const int indices[36] = int[](
@@ -43,24 +45,20 @@ const int indices[36] = int[](
     20,21,22,23,22,21  // -Y
 );
 
-vec3 cubePos(int i) {
-    return verts[indices[i]].pos;
-}
-
-vec3 cubeNormal(int i) {
-    return verts[indices[i]].normal;
+Vertex cubeVert(int i) {
+    return verts[indices[i]];
 }
 
 out vec3 normal;
+out mat3 TBN;
 out vec2 uv;
 void main() {
-    vec3 pos = cubePos(gl_VertexID);
-    gl_Position = pvm * vec4(pos, 1.0);
+    Vertex v = cubeVert(gl_VertexID);
+    gl_Position = pvm * vec4(v.pos, 1.0);
 
-    normal = cubeNormal(gl_VertexID);
-
-    // TODO: Make UVs dependent on normal in some way so it looks right on all axes
-    // TODO: Add bitangents and/or TBN matrix for normal mapping
-    uv = pos.xy + 0.5;
+    normal = v.normal;
+    uv = v.uv;
+    vec3 bitangent = cross(v.normal, v.tangent);
+    TBN = (mat3(v.tangent, bitangent, v.normal));
 }
 )";
