@@ -57,6 +57,16 @@ struct brushmap {
 
 void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform);
 
+// Check if a point lies within a brush
+bool point_in_brush(brushdef brush, glm::vec3 point);
+
+/// Check if a ray will hit a specific brush
+/// @param brush The brush to check
+/// @param origin The ray's origin
+/// @param dir The ray's direction
+/// @return Whether the ray hit
+bool brush_raycast(brushdef brush, glm::vec3 origin, glm::vec3 dir);
+
 /// @brief Cast a ray at a portal
 ///
 /// You should make a line segment using the intersection point, then use that

@@ -80,6 +80,16 @@ void camera::update(double delta_time) noexcept {
     radius = CLAMP(0.05f, radius, 256.0f); // Don't allow <= 0 or really high zoom
 }
 
+glm::vec3 camera::eye() const noexcept {
+    glm::vec3 position = pos;
+    glm::vec3 view_target = pos + orbit_pos_by_angles();
+    if (mode == CAMERA_ORBIT) {
+        std::swap(position, view_target);
+    }
+
+    return position;
+}
+
 glm::vec3 camera::facing() const noexcept {
     const glm::vec3 vec = glm::normalize(orbit_pos_by_angles());
     const float multiplier = (mode == CAMERA_ORBIT) ? -1 : 1;

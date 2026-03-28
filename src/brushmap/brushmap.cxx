@@ -28,6 +28,46 @@ void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm
     glUseProgram(0);
 }
 
+bool point_in_brush(brushdef brush, glm::vec3 point) {
+    assert(brush.type == BRUSH_RECT && "This code needs updating if there are new brush types!");
+    const glm::vec3 diff = glm::abs(point - brush.origin);
+
+    if (diff.x > brush.extent.x) {
+        return false;
+    }
+    if (diff.y > brush.extent.y) {
+        return false;
+    }
+    if (diff.z > brush.extent.z) {
+        return false;
+    }
+
+    return true;
+}
+
+bool brush_raycast(brushdef brush, glm::vec3 origin, glm::vec3 dir) {
+    const float radius = glm::length(brush.extent);
+    const float squared_radius = radius * radius;
+
+    float intersect_distance = 0.0f;
+    bool hit = glm::intersectRaySphere(origin, dir, brush.origin, squared_radius, intersect_distance);
+    if (!hit) {
+        return false; // Ray isn't even close to hitting
+    }
+
+    // I think starting at the negative diameter is wasteful, we should only
+    // need start at 0. Probably the direction is backwards somewhere.
+    const float diameter = radius * 2.0f;
+    for (float dist = -diameter; dist < diameter; dist += 0.1f) {
+        glm::vec3 point = origin + (dir * (intersect_distance + dist));
+        if (point_in_brush(brush, point)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 bool portal_raycast(const portaldef& p, glm::vec3 &origin, glm::vec3 &dir, glm::vec3 &end_out) {
     const auto& source = p.source;
     const auto& target = p.target;

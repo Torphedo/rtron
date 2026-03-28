@@ -1,5 +1,6 @@
 #include "math.hxx"
 #include <glm/ext/matrix_transform.hpp>
+#include <glm/gtx/intersect.hpp>
 
 using namespace glm;
 

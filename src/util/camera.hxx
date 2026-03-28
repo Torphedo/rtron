@@ -42,6 +42,9 @@ struct camera {
     /// @brief Unit vector pointing to the right from the user's perspective
     glm::vec3 right() const noexcept;
 
+    /// @brief Get the position of the eye as seen by the user
+    glm::vec3 eye() const noexcept;
+
     // Get just the camera transform
     glm::mat4 view_matrix() const noexcept;
 

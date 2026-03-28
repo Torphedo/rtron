@@ -24,6 +24,17 @@ void rtron::main::update() {
         map.brushes.emplace_back(BRUSH_RECT);
     }
 
+    if (action::rising_edge(action::MOUSE_RIGHT)) {
+        const glm::vec3 dir = ctx.cam.facing();
+        const glm::vec3 origin = ctx.cam.eye();
+        for (u32 i = 0; i < map.brushes.size(); i++) {
+            const brushdef& brush = map.brushes[i];
+            if (brush_raycast(brush, origin, dir)) {
+                map.selected_brush = i;
+            }
+        }
+    }
+
     // Allow for moving brushes around
     const glm::vec2 scroll_delta = action::input.scroll - action::prev_input.scroll;
     const glm::vec3 forward_axis = nearest_axis(ctx.cam.facing());
