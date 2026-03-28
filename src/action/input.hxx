@@ -36,6 +36,7 @@ struct input_t {
     /// @param The button enum you want to get
     /// @return 0 or 1. The type is signed so you can safely do subtraction.
     [[nodiscard]] s8 get(keyboard_key key) const noexcept;
+    [[nodiscard]] s8 get(keyboard_modifier key) const noexcept;
     [[nodiscard]] s8 get(gamepad_button button) const noexcept;
     [[nodiscard]] s8 get(mouse_button button) const noexcept;
 };

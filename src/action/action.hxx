@@ -10,6 +10,7 @@ namespace action {
     // exclusive, any of them being pressed will trigger the bind.
     struct bind {
         keyboard_key pc = KEY_UNKNOWN;
+        keyboard_modifier pc_mod = keyboard_modifier(0);
         mouse_button mouse = MOUSE_UNKNOWN;
         gamepad_button gamepad = GAMEPAD_UNKNOWN;
 
@@ -20,7 +21,7 @@ namespace action {
         bool falling_edge(const input_t& cur_input = action::input, const input_t& last_input = action::prev_input) const noexcept;
 
         bind(keyboard_key key, gamepad_button gp) : pc(key), gamepad(gp) { }
-        explicit bind(keyboard_key key) : pc(key) { }
+        explicit bind(keyboard_key key, keyboard_modifier mod = keyboard_modifier(0)) : pc(key), pc_mod(mod) { }
         explicit bind(gamepad_button gp) : gamepad(gp) { }
         explicit bind(mouse_button button) : mouse(button) { }
         bind() = default;

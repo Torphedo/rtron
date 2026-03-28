@@ -4,7 +4,10 @@
 namespace action {
 
 bool bind::rising_edge(const input_t& cur_input, const input_t& last_input) const noexcept {
-    bool pc_pressed = (cur_input.keys[pc] && !last_input.keys[pc]);
+    bool pc_key_pressed = action::rising_edge(pc, cur_input, last_input);
+    bool pc_mod_pressed = cur_input.get(pc_mod);
+    bool pc_pressed = pc_key_pressed && pc_mod_pressed;
+
     bool mouse_pressed = (cur_input.mouse[mouse] && !last_input.mouse[mouse]);
     bool gamepad_pressed = (cur_input.gamepad[gamepad] && !last_input.gamepad[gamepad]);
 

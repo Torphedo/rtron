@@ -1,8 +1,14 @@
 #include "rtron.hxx"
+void rtron::main::register_binds() {
+    actions["newPortal"] = action::bind(action::KEY_P);
+    actions["newBrush"] = action::bind(action::KEY_B);
+
+    actions["saveMap"] = action::bind(action::KEY_S, action::MOD_CONTROL);
+}
 
 void rtron::main::update() {
     ctx.update(ctx.window);
-    if (rising_edge(action::KEY_S) && action::input.control) {
+    if (actions["saveMap"].rising_edge()) {
         save_map(map, "basic.fmap");
     }
 

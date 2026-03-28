@@ -10,16 +10,52 @@ input_t input = {};
 input_t prev_input = {};
 
 s8 input_t::get(keyboard_key key) const noexcept {
+    if (key == KEY_UNKNOWN) {
+        return 0;
+    }
+
     assert(key <= ARRAY_SIZE(input.keys));
     return s8(keys[key]);
 }
 
+[[nodiscard]] s8 input_t::get(keyboard_modifier mod) const noexcept {
+    bool result = true;
+    if (mod & MOD_SHIFT) {
+        result &= shift;
+    }
+    if (mod & MOD_CONTROL) {
+        result &= control;
+    }
+    if (mod & MOD_ALT) {
+        result &= alt;
+    }
+    if (mod & MOD_SUPER) {
+        result &= super;
+    }
+    if (mod & MOD_CAPS_LOCK) {
+        result &= caps_lock;
+    }
+    if (mod & MOD_NUM_LOCK) {
+        result &= num_lock;
+    }
+
+    return s8(result);
+}
+
 s8 input_t::get(gamepad_button button) const noexcept {
+    if (button == GAMEPAD_UNKNOWN) {
+        return 0;
+    }
+
     assert(button <= ARRAY_SIZE(input.gamepad));
     return s8(gamepad[button]);
 }
 
 s8 input_t::get(mouse_button button) const noexcept {
+    if (button == MOUSE_UNKNOWN) {
+        return 0;
+    }
+
     assert(button <= ARRAY_SIZE(input.mouse));
     return s8(mouse[button]);
 }

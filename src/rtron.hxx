@@ -15,9 +15,10 @@ namespace rtron {
         std::vector<rtron::mesh_instance> instances;
         brushmap map;
 
+        void register_binds();
+
         main() {
-            actions["newPortal"] = action::bind(action::KEY_P);
-            actions["newBrush"] = action::bind(action::KEY_B);
+            register_binds();
         }
 
         void update();
