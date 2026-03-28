@@ -23,6 +23,9 @@ namespace rtron {
 
         void update();
 
+        /// @brief Do all rendering, including multiple portal passes
+        void render();
+
         /// @brief Render the world with an extra world space transform
         ///
         /// This function doesn't do any portal rendering. The extra transform
