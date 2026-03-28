@@ -4,14 +4,27 @@ project(rtron)
 set(CMAKE_CXX_STANDARD 17)
 # Emit a compile_commands.json for use with clangd in LSPs
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE INTERNAL "")
+
+# Put all binaries we'll need to distribute in 1 folder
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+
+# Force shared libraries to load from a relative path instead of hardcoding
+# their path on my computer (why is this the default?)
+set(CMAKE_SKIP_BUILD_RPATH FALSE)
+set(CMAKE_BUILD_RPATH_USE_ORIGIN TRUE)
+set(CMAKE_INSTALL_RPATH "$ORIGIN")
+set(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
+
 include_directories(src lib lib/glm lib/glad/include lib/cgltf)
 
 set(GLFW_BUILD_DOCS FALSE)
+set(GLFW_LIBRARY_TYPE "SHARED")
 add_subdirectory(lib/glfw)
 
 # Build PhysicsFS without docs, to reduce build time.
 set(PHYSFS_BUILD_DOCS FALSE)
-set(PHYSFS_BUILD_SHARED FALSE)
+set(PHYSFS_BUILD_STATIC FALSE)
 set(PHYSFS_BUILD_TEST FALSE)
 set(PHYSFS_DISABLE_INSTALL FALSE)
 
@@ -30,8 +43,8 @@ add_subdirectory(lib/physfs)
 set(BOBTAIL_OPENGL ON)
 add_subdirectory(lib/bobtail)
 
-add_library(cgltf STATIC lib/cgltf.c)
-add_library(stb STATIC lib/stb.c)
+add_library(cgltf SHARED lib/cgltf.c)
+add_library(stb SHARED lib/stb.c)
 
 add_executable(rtron
     src/main.cxx
@@ -57,5 +70,11 @@ add_executable(rtron
     lib/glad/src/glad.c
 )
 
-target_link_libraries(rtron PRIVATE glm glfw bobtail cgltf stb physfs-static)
+target_link_libraries(rtron PRIVATE glm glfw bobtail cgltf stb physfs-shared)
 target_compile_definitions(rtron PUBLIC GLM_ENABLE_EXPERIMENTAL)
+
+# Make our executable always use relative shared library paths
+set_target_properties(rtron PROPERTIES
+    BUILD_RPATH "$ORIGIN"
+    INSTALL_RPATH "$ORIGIN"
+)
