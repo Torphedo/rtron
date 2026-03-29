@@ -31,6 +31,7 @@ void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm
 bool point_in_brush(brushdef brush, glm::vec3 point) {
     assert(brush.type == BRUSH_RECT && "This code needs updating if there are new brush types!");
     const glm::vec3 diff = glm::abs(point - brush.origin);
+    brush.extent = abs(brush.extent); // This is fine because it's a copy
 
     if (diff.x > brush.extent.x) {
         return false;
