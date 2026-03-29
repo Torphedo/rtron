@@ -14,7 +14,7 @@ void cgltf_physfs_release(const struct cgltf_memory_options* memory_options, con
 static cgltf_file_options cgltf_physfs_impl = {
     cgltf_physfs_read,
     cgltf_physfs_release,
-    nullptr,
+    NULL,
 };
 
 EXTERN_C_END
