@@ -60,6 +60,13 @@ void rtron::main::render() {
     scope_timer overallTimer("renderAllPasses");
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
+    // Draw the scene normally
+    {
+        scope_timer timer("renderWorldFirstPass");
+        glDisable(GL_STENCIL_TEST);
+        render_scene();
+    }
+
     // Fill *only* the stencil buffer where the portal planes are
     {
         scope_timer timer("renderPortalStencilingPass");
@@ -74,13 +81,6 @@ void rtron::main::render() {
             ctx.draw_plane(target.pos, portal.extent, target.normal, color, proj_view);
         }
         portal_stop_stenciling();
-    }
-
-    // Draw the scene normally
-    {
-        scope_timer timer("renderWorldFirstPass");
-        glDisable(GL_STENCIL_TEST);
-        render_scene();
     }
 
     // Draw portal contents

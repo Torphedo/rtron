@@ -5,7 +5,7 @@
 
 void portal_start_stenciling() {
     glStencilFunc(GL_ALWAYS, 0xFF, 0xFF);
-    glStencilOp(GL_ZERO, GL_REPLACE, GL_REPLACE);
+    glStencilOp(GL_ZERO, GL_KEEP, GL_REPLACE);
     glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 }
 
