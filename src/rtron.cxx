@@ -63,6 +63,8 @@ void rtron::main::render_scene(glm::mat4 portal_xform) {
 void rtron::main::render() {
     scope_timer overallTimer("renderAllPasses");
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+    static const u8 MASK_ENTRANCE = 0xFF;
+    static const u8 MASK_EXIT = 0x7F;
 
     // Draw the scene normally
     {
@@ -78,10 +80,14 @@ void rtron::main::render() {
         portal_start_stenciling();
         const glm::mat4 proj_view = ctx.cam.proj_view();
         for (const portaldef &portal: map.portals) {
-            const portal_endpoint &source = portal.source;
-            const portal_endpoint &target = portal.target;
+            const portal_endpoint& source = portal.source;
+            const portal_endpoint& target = portal.target;
             const glm::vec3 color(0, 0, 0);
+
+            glStencilFunc(GL_ALWAYS, MASK_ENTRANCE, 0xFF);
             ctx.draw_plane(source.pos, portal.extent, source.normal, color, proj_view);
+
+            glStencilFunc(GL_ALWAYS, MASK_EXIT, 0xFF);
             ctx.draw_plane(target.pos, portal.extent, target.normal, color, proj_view);
         }
         portal_stop_stenciling();
@@ -89,8 +95,6 @@ void rtron::main::render() {
 
     // Draw portal contents
     scope_timer timer("renderWorldPortalPass");
-    glEnable(GL_STENCIL_TEST);
-    glStencilFunc(GL_EQUAL, 0xFF, 0xFF);
     glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
     for (const portaldef& portal : map.portals) {
         // Fill the stencil buffer where the portal plane is
@@ -99,7 +103,12 @@ void rtron::main::render() {
 
         // Only draw in the area filled by the portal plane
         glClear(GL_DEPTH_BUFFER_BIT);
-        const glm::mat4 portal_xform = calc_portal_xform(source, target);
+        glStencilFunc(GL_EQUAL, MASK_ENTRANCE, 0xFF);
+        glm::mat4 portal_xform = calc_portal_xform(source, target);
+        render_scene(portal_xform);
+
+        glStencilFunc(GL_EQUAL, MASK_EXIT, 0xFF);
+        portal_xform = calc_portal_xform(target, source);
         render_scene(portal_xform);
     }
 }
