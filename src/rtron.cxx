@@ -24,6 +24,10 @@ void rtron::main::update() {
         map.brushes.emplace_back(BRUSH_RECT);
     }
 
+    if (actions["newPortal"].rising_edge()) {
+        map.portals.emplace_back(ctx.cam.eye(), ctx.cam.eye() + glm::vec3(5, 0, 0));
+    }
+
     if (action::rising_edge(action::MOUSE_RIGHT)) {
         const glm::vec3 dir = ctx.cam.facing();
         const glm::vec3 origin = ctx.cam.eye();

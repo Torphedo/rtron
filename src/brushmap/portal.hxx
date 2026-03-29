@@ -11,6 +11,8 @@ struct portal_endpoint {
     glm::vec3 normal = glm::vec3(1, 0, 0);
 };
 
+glm::mat4 calc_portal_xform(portal_endpoint source, portal_endpoint target);
+
 // Definition of a portal
 struct portaldef {
     // Where the portal can be seen in the world
@@ -21,6 +23,13 @@ struct portaldef {
     glm::vec2 extent = glm::vec2(1, 1); // Size of the plane
     // Move points from "source space" to "target space"
     glm::mat4 xform = glm::identity<glm::mat4>();
+
+    portaldef() = default;
+    portaldef(glm::vec3 entrance, glm::vec3 exit) {
+        source.pos = entrance;
+        target.pos = exit;
+        xform = calc_portal_xform(source, target);
+    }
 };
 
 // Disable color writes, and start writing 0xFF to the stencil buffer
@@ -28,5 +37,3 @@ void portal_start_stenciling();
 
 // Enable color writes
 void portal_stop_stenciling();
-
-glm::mat4 calc_portal_xform(portal_endpoint source, portal_endpoint target);
