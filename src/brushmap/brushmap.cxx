@@ -13,14 +13,14 @@ void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm
 
         const glm::mat4 proj_view = cam.proj_view();
         if (mat.type == MATERIAL_COLOR) {
-            ctx.draw_cube(brush.origin, brush.extent, mat.color, proj_view * portal_xform);
+            ctx.draw_cube(brush.origin, brush.extent, brush.rotation, mat.color, proj_view * portal_xform);
         } else {
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, mat.albedo);
             glActiveTexture(GL_TEXTURE1);
             glBindTexture(GL_TEXTURE_2D, mat.normal);
 
-            ctx.draw_cube(brush.origin, brush.extent, mat.color, proj_view * portal_xform);
+            ctx.draw_cube(brush.origin, brush.extent, brush.rotation, mat.color, proj_view * portal_xform);
             glBindTexture(GL_TEXTURE_2D, 0);
         }
     }
@@ -30,6 +30,9 @@ void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm
 
 bool point_in_brush(brushdef brush, glm::vec3 point) {
     assert(brush.type == BRUSH_RECT && "This code needs updating if there are new brush types!");
+    // Give the point the opposite rotation so we can treat the brush as unrotated
+    point = point * glm::inverse(brush.rotation);
+
     const glm::vec3 diff = glm::abs(point - brush.origin);
     brush.extent = abs(brush.extent); // This is fine because it's a copy
 

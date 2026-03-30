@@ -71,11 +71,18 @@ struct render_context {
     void set_shader(gl_obj shader, bool force = false) noexcept;
 
     /// Draw a cube / rectangular prism
-    /// @param origin The origin of the primitive
-    /// @param extent The X/Y/Z scale to apply
+    /// @param xform The transform to apply
     /// @param color The solid color to render the primitive with
     /// @param proj_view Your camera transform
-    void draw_cube(glm::vec3 origin, glm::vec3 extent, glm::vec3 color, glm::mat4 proj_view) noexcept;
+    void draw_cube(glm::mat4 xform, glm::vec3 color, glm::mat4 proj_view) noexcept;
+
+    /// Draw a cube / rectangular prism
+    /// @param origin The origin of the primitive
+    /// @param extent The X/Y/Z scale to apply
+    /// @param rot The rotation to apply
+    /// @param color The solid color to render the primitive with
+    /// @param proj_view Your camera transform
+    void draw_cube(glm::vec3 origin, glm::vec3 extent, glm::quat rot, glm::vec3 color, glm::mat4 proj_view) noexcept;
 
     /// Draw a 2D plane
     /// @param origin The origin of the primitive

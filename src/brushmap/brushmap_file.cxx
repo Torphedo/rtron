@@ -126,6 +126,11 @@ bool load_map(const char* path, brushmap& mapOut) {
         goto failWithClose;
     }
 
+    if (header.version < FMAP_OLDEST_VERSION) {
+        LOG_MSG(error, "Map file is too old (this build only loads v%d and newer, the map is v%d).\n", FMAP_OLDEST_VERSION, header.version);
+        goto failWithClose;
+    }
+
     const bool forward_compat = (header.oldest_compatible_version <= FMAP_CURRENT_VERSION);
     const bool map_newer = (header.version > FMAP_CURRENT_VERSION);
     if (map_newer) {
@@ -158,7 +163,10 @@ bool load_map(const char* path, brushmap& mapOut) {
     }
 
     PHYSFS_seek(f, header.brushes_offset);
-    PHYSFS_readBytes(f, mapOut.brushes.data(), header.brushes_size());
+    for (u32 i = 0; i < header.num_brushes; i++) {
+        const u32 read_size = sizeof(brushdef);
+        PHYSFS_readBytes(f, &mapOut.brushes[i], read_size);
+    }
 
     PHYSFS_seek(f, header.portals_offset);
     PHYSFS_readBytes(f, mapOut.portals.data(), header.portals_size());

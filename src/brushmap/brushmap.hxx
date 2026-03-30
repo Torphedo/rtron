@@ -2,7 +2,6 @@
 #include <vector>
 #include <common/int.h>
 #include <glm/vec3.hpp>
-#include <glm/glm.hpp>
 
 #include <render_context.hxx>
 #include <util/camera.hxx>
@@ -23,6 +22,7 @@ struct brushdef {
     // For rectangles, the "radius" is the distance from center to one side.
     glm::vec3 extent = {1, 1, 1};
     u32 material_id = 0;
+    glm::quat rotation = glm::identity<glm::quat>();
 
     brushdef() = default;
     explicit brushdef(brushtype type) : type(type) { }

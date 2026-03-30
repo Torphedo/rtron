@@ -1,5 +1,6 @@
 // #define IMGUI_DEFINE_MATH_OPERATORS
 // #include <imgui.h>
+#include <glm/gtx/quaternion.hpp>
 
 #include <common/gl/shader.h>
 
@@ -196,13 +197,18 @@ void render_context::invoke_primitive_shader(gl_obj shader, u32 index_mode, glm:
     glDrawArrays(index_mode, 0, index_count);
 }
 
-void render_context::draw_cube(glm::vec3 origin, glm::vec3 extent, glm::vec3 color, glm::mat4 proj_view) noexcept {
+void render_context::draw_cube(glm::mat4 xform, glm::vec3 color, glm::mat4 proj_view) noexcept {
+    glm::mat4 pvm = proj_view * xform;
+    invoke_primitive_shader(cube_shader, GL_TRIANGLES, color, pvm, 36);
+}
+
+void render_context::draw_cube(glm::vec3 origin, glm::vec3 extent, glm::quat rot, glm::vec3 color, glm::mat4 proj_view) noexcept {
     glm::mat4 xform = glm::identity<glm::mat4>();
     xform = glm::translate(xform, origin);
+    xform = xform * glm::mat4(rot);
     xform = glm::scale(xform, extent);
-    glm::mat4 pvm = proj_view * xform;
 
-    invoke_primitive_shader(cube_shader, GL_TRIANGLES, color, pvm, 36);
+    draw_cube(xform, color, proj_view);
 }
 
 void render_context::draw_plane(glm::vec3 origin, glm::vec2 extent, glm::vec3 normal, glm::vec3 color, glm::mat4 proj_view) noexcept {
