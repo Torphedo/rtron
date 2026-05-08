@@ -44,19 +44,22 @@ void rtron::main::update() {
     glm::vec2 scroll_delta = action::input.scroll - action::prev_input.scroll;
     const glm::vec3 forward_axis = nearest_axis(ctx.cam.facing());
     const glm::vec3 side_axis = nearest_axis(ctx.cam.right());
-    brushdef& b = map.brushes.at(map.selected_brush);
 
-    // Scale instead of moving if a modifier is held
-    glm::vec3& target_vector = (action::input.control) ? b.extent : b.origin;
-    if (action::input.alt) {
-        scroll_delta *= 0.2f;
-        glm::mat4 xform = glm::identity<glm::mat4>();
-        xform = glm::rotate(xform, scroll_delta.x, forward_axis);
-        xform = glm::rotate(xform, scroll_delta.y, side_axis);
-        b.rotation = glm::quat(xform) * b.rotation;
-    } else {
-        // Apply the edit
-        target_vector += (forward_axis * scroll_delta.y) - (side_axis * scroll_delta.x);
+    if (!map.brushes.empty()) {
+        brushdef &b = map.brushes.at(map.selected_brush);
+
+        // Scale instead of moving if a modifier is held
+        glm::vec3 &target_vector = (action::input.control) ? b.extent : b.origin;
+        if (action::input.alt) {
+            scroll_delta *= 0.2f;
+            glm::mat4 xform = glm::identity<glm::mat4>();
+            xform = glm::rotate(xform, scroll_delta.x, forward_axis);
+            xform = glm::rotate(xform, scroll_delta.y, side_axis);
+            b.rotation = glm::quat(xform) * b.rotation;
+        } else {
+            // Apply the edit
+            target_vector += (forward_axis * scroll_delta.y) - (side_axis * scroll_delta.x);
+        }
     }
 }
 
