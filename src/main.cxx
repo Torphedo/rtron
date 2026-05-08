@@ -26,7 +26,7 @@ int main(int argc, char** argv) {
 
     if (!load_map("basic.fmap", state.map)) {
         LOG_MSG(error, "Failed to open map!\n");
-        return EXIT_FAILURE;
+        // return EXIT_FAILURE;
     }
 
     for (u32 i = 1; i < argc; i++) {
