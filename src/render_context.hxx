@@ -40,6 +40,8 @@ struct render_context {
     gl_obj uniform_pvm = 0; // Projection-view-model transform matrix
     gl_obj uniform_cam_dir = 0; // Camera view direction vector
     gl_obj uniform_color = 0; // RGB color
+    gl_obj uniform_lightpos = 0;
+    gl_obj uniform_lightdir = 0;
 
     // Color texture sampler. We call it albedo since it's the same number of
     // characters as "normal" and means the same thing.

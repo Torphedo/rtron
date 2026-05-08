@@ -178,6 +178,8 @@ void render_context::set_shader(gl_obj shader, bool force) noexcept {
     uniform_pvm = glGetUniformLocation(active_shader, "pvm");
     uniform_cam_dir = glGetUniformLocation(active_shader, "cam_dir");
     uniform_color = glGetUniformLocation(active_shader, "color");
+    uniform_lightpos = glGetUniformLocation(active_shader, "lightpos");
+    uniform_lightdir = glGetUniformLocation(active_shader, "lightdir");
 
     uniform_sampler_albedo = glGetUniformLocation(active_shader, "albedo_texture");
     uniform_sampler_normal = glGetUniformLocation(active_shader, "normal_texture");

@@ -65,6 +65,14 @@ void rtron::main::update() {
 
 void rtron::main::render_scene(glm::mat4 portal_xform) {
     ctx.bind();
+
+    brush_light light;
+    if (!map.lights.empty()) {
+        light = map.lights[0];
+    }
+
+    glUniform3f(ctx.uniform_lightpos, light.pos.x, light.pos.y, light.pos.z);
+    glUniform3f(ctx.uniform_lightdir, light.normal.x, light.normal.y, light.normal.z);
     for (rtron::mesh_instance& inst : instances) {
         inst.render(ctx, portal_xform);
     }

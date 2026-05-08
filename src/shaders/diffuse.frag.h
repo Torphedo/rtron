@@ -8,8 +8,47 @@ in VS_OUT {
     mat3 TBN;
 }fs_in;
 uniform vec3 cam_dir;
+uniform vec3 lightpos;
+uniform vec3 lightdir;
 uniform sampler2D albedo_texture;
 uniform sampler2D normal_texture;
+
+vec3 calc_phong_coeff(vec3 k, vec3 surfNormal, float exponent) {
+    float kAmbient = k.x;
+    float kDiffuse = k.y;
+    float kSpecular = k.z;
+
+    // Do our actual calculations
+    surfNormal = normalize(surfNormal);
+    vec3 viewVec = -cam_dir;
+    vec3 reflectVec = normalize(reflect(-lightdir, surfNormal));
+
+    float ambient = kAmbient;
+    float diffuse = kDiffuse * max(0, dot(surfNormal, lightdir));
+    float specular = kSpecular * pow(max(0, dot(reflectVec, viewVec)), exponent);
+    return vec3(ambient, diffuse, specular);
+}
+
+vec3 calc_phong_color(vec3 k, float exponent, vec3 surfNormal, vec3 acolor, vec3 ocolor, vec3 scolor) {
+    mat3 colors = mat3(acolor, ocolor, scolor);
+    vec3 coeff = calc_phong_coeff(k, surfNormal, exponent);
+
+    // This is the vectorized equivalent of multiplying each color by its
+    // coefficient and adding them
+    return colors * coeff;
+}
+
+vec3 calc_phong(vec3 k, vec3 normal, vec3 color) {
+    // Unpack uniforms
+    float exponent = 4.0;
+    vec3 acolor = color * k.x;
+    vec3 dcolor = color * k.y;
+    vec3 scolor = vec3(1, 1, 1) * k.z;
+
+    // Do our actual calculations
+    vec3 finalColor = calc_phong_color(k, exponent, normal, acolor, dcolor, scolor);
+    return finalColor;
+}
 
 void main() {
     vec4 color = texture(albedo_texture, fs_in.texcoord);
@@ -20,11 +59,9 @@ void main() {
 
     // Normal map is in the [0, 1] range, map it to [-1, 1]
     vec3 normal_sample = (texture(normal_texture, fs_in.texcoord).rgb * 2.0) - 1.0;
-    vec3 normal_vec = normalize(fs_in.TBN * normal_sample);
+    vec3 normal = normalize(fs_in.TBN * normal_sample);
 
-    const float ambient = 0.2f;
-    float diffuse_factor = abs(dot(cam_dir, normal_vec)) + ambient;
-
-    fragment_rgba = color * diffuse_factor;
+    color.xyz = calc_phong(vec3(0.5, 0.6, 0.4), normal, color.xyz);
+    fragment_rgba = color;
 }
 )";
