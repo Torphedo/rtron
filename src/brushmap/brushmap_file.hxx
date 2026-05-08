@@ -6,9 +6,9 @@
 
 enum {
     FMAP_MAGIC = MAGIC('F', 'M', 'A', 'P'),
-    FMAP_OLDEST_VERSION = 2,
-    FMAP_CURRENT_VERSION = 2,
-    FMAP_CURRENT_BACK_COMPATIBILITY_VERSION = 2,
+    FMAP_OLDEST_VERSION = 3,
+    FMAP_CURRENT_VERSION = 3,
+    FMAP_CURRENT_BACK_COMPATIBILITY_VERSION = 3,
 };
 
 #define CANVAS_MAT_DEFAULT_TEXNAME "[no texture]"
@@ -45,15 +45,19 @@ struct brushmap_headerv1 {
     // So for example, if the version was v42 but this is v35, the file is
     // backwards compatible and a v35 loader can still use it.
     u16 oldest_compatible_version = FMAP_CURRENT_BACK_COMPATIBILITY_VERSION;
+
     u16 num_materials = 0;
     u16 num_brushes = 0;
     u16 num_portals = 0;
+    u16 num_lights = 0;
+    u16 pad[6] = {};
 
     u32 materials_offset = 0;
     u32 brushes_offset = 0;
     u32 portals_offset = 0;
+    u32 lights_offset = 0;
 
-    u8 pad[18] = {};
+    u32 pad2[5] = {};
 
     u32 materials_size() const noexcept {
         return sizeof(brush_mat_header) * num_materials;
@@ -66,8 +70,11 @@ struct brushmap_headerv1 {
     u32 brushes_size() const noexcept {
         return sizeof(brushdef) * num_brushes;
     }
+    u32 lights_size() const noexcept {
+        return sizeof(brushdef) * num_lights;
+    }
 };
-static_assert(sizeof(brushmap_headerv1) == 0x30);
+static_assert(sizeof(brushmap_headerv1) == 64);
 
 /// Save a map to a file
 /// @param map The map to save

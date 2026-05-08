@@ -15,7 +15,7 @@ enum brushtype : u8 {
 };
 
 struct brushdef {
-    brushtype type;
+    brushtype type = BRUSH_INVALID;
 
     glm::vec3 origin = {};
     // X/Y/Z radius.
@@ -46,11 +46,35 @@ struct brush_material {
     gl_obj normal;
 };
 
+enum brush_light_type : u8 {
+    LIGHT_INVALID = 0,
+    LIGHT_POINT,
+    LIGHT_CONE, // Spotlight
+    // Light at an infinite distance (same direction and intensity everywhere in the world)
+    LIGHT_SKY,
+};
+
+struct brush_light {
+    brush_light_type type;
+    // Light strength
+    float intensity = 0;
+
+    // Spotlight size, if applicable
+    float radius = 1;
+
+    glm::vec3 color = {};
+    glm::vec3 pos = {};
+    // Direction the light faces, if applicable
+    glm::vec3 normal = glm::vec3(0, 0, 1);
+
+};
+
 // A brush-based map.
 struct brushmap {
     std::vector<brush_material> materials;
     std::vector<brushdef> brushes;
     std::vector<portaldef> portals;
+    std::vector<brush_light> lights;
 
     u32 selected_brush = 0;
 };

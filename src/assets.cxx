@@ -412,6 +412,7 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
 }
 
 void load_skin_cgltf(const cgltf_data* data, const cgltf_node& node, rtron::armature& skel) {
+    assert(node.skin != nullptr);
     cgltf_node** joints = node.skin->joints;
     const cgltf_accessor* acc = node.skin->inverse_bind_matrices;
     const cgltf_buffer_view* view = acc->buffer_view;

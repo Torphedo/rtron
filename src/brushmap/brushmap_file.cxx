@@ -19,14 +19,17 @@ bool save_map(const brushmap& map, const char* path) {
     header.num_materials = map.materials.size();
     header.num_brushes = map.brushes.size();
     header.num_portals = map.portals.size();
+    header.num_lights = map.lights.size();
 
     const u32 materials_size = sizeof(brush_mat_header) * header.num_materials;
     const u32 brushes_size = sizeof(brushdef) * header.num_brushes;
     const u32 portals_size = sizeof(portaldef) * header.num_portals;
+    const u32 lights_size = sizeof(brush_light) * header.num_portals;
 
     header.materials_offset = sizeof(header);
     header.brushes_offset = header.materials_offset + materials_size;
     header.portals_offset = header.brushes_offset + brushes_size;
+    header.lights_offset = header.portals_offset + portals_size;
 
     PHYSFS_writeBytes(f, &header, sizeof(header));
 
@@ -41,6 +44,8 @@ bool save_map(const brushmap& map, const char* path) {
     PHYSFS_writeBytes(f, map.brushes.data(), brushes_size);
     PHYSFS_seek(f, header.portals_offset);
     PHYSFS_writeBytes(f, map.portals.data(), portals_size);
+    PHYSFS_seek(f, header.lights_offset);
+    PHYSFS_writeBytes(f, map.lights.data(), lights_size);
 
     PHYSFS_close(f);
 
@@ -52,10 +57,12 @@ bool check_reasonable_offsets(const brushmap_headerv1& header, u32 filesize) {
     const u32 materials_end = (header.materials_offset + header.materials_size());
     const u32 brushes_end = (header.brushes_offset + header.brushes_size());
     const u32 portals_end = (header.portals_offset + header.portals_size());
+    const u32 lights_end = (header.lights_offset + header.lights_size());
 
     const bool bad_mats = materials_end > filesize;
     const bool bad_brushes = brushes_end > filesize;
     const bool bad_portals = portals_end > filesize;
+    const bool bad_lights = lights_end > filesize;
 #define OFFSET_WARNING_MSG " array goes from offset 0x%X to 0x%X, which exceeds the filesize (0x%X)\n"
 
     if (bad_mats) {
@@ -67,9 +74,12 @@ bool check_reasonable_offsets(const brushmap_headerv1& header, u32 filesize) {
     if (bad_portals) {
         LOG_MSG(warning, "Portal" OFFSET_WARNING_MSG, header.portals_offset, portals_end, filesize);
     }
+    if (bad_lights) {
+        LOG_MSG(warning, "Light" OFFSET_WARNING_MSG, header.portals_offset, portals_end, filesize);
+    }
 #undef OFFSET_WARNING_MSG
 
-    return !(bad_mats || bad_brushes || bad_portals);
+    return !(bad_mats || bad_brushes || bad_portals || bad_lights);
 }
 
 bool load_runtime_material(brush_material& mat) {
@@ -170,6 +180,9 @@ bool load_map(const char* path, brushmap& mapOut) {
 
     PHYSFS_seek(f, header.portals_offset);
     PHYSFS_readBytes(f, mapOut.portals.data(), header.portals_size());
+
+    PHYSFS_seek(f, header.lights_offset);
+    PHYSFS_readBytes(f, mapOut.lights.data(), header.lights_size());
 
     PHYSFS_close(f);
 
