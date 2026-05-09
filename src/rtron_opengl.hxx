@@ -34,7 +34,7 @@ namespace rtron {
         u16 joint_idx = 0;
 
         bool active = true; // Whether to render this mesh
-        bool outline = true;
+        bool outline = false;
 
         bool initialized = false;
 

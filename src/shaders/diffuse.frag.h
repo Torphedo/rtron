@@ -61,7 +61,7 @@ void main() {
     vec3 normal_sample = (texture(normal_texture, fs_in.texcoord).rgb * 2.0) - 1.0;
     vec3 normal = normalize(fs_in.TBN * normal_sample);
 
-    color.xyz = calc_phong(vec3(0.5, 0.6, 0.4), normal, color.xyz);
+    color.xyz = calc_phong(vec3(0.5, 0.9, 0.5), normal, color.xyz);
     fragment_rgba = color;
 }
 )";
