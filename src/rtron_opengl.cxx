@@ -82,6 +82,10 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         return;
     }
 
+    const glm::vec3 facing = ctx.cam.facing();
+    glUniform3f(ctx.uniform_cam_dir, facing.x, facing.y, facing.z);
+    glm::mat4 cam_xform = ctx.cam.proj_view();
+
     for (const primitive& prim : primitives) {
         if (!prim.active) {
             continue;
@@ -89,13 +93,10 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
 
         glBindVertexArray(prim.vao);
 
-        const glm::vec3 facing = ctx.cam.facing();
         glm::mat4 xform = instance.transform(prim.joint_idx);
-        glm::mat4 cam_xform = ctx.cam.proj_view();
 
         glm::mat4 pvm = cam_xform * portal_xform * xform;
 
-        glUniform3f(ctx.uniform_cam_dir, facing.x, facing.y, facing.z);
         glUniformMatrix4fv(ctx.uniform_pvm, 1, GL_FALSE, (float*)&pvm);
         glUniformMatrix4fv(ctx.uniform_skin_xforms, instance.skin_pose.size(), GL_FALSE, (float*)instance.skin_pose.data());
 
