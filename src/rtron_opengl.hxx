@@ -73,8 +73,8 @@ namespace rtron {
         glm::mat4 xform = glm::identity<glm::mat4>();
 
         float anim_frame = 0.0f;
-        std::vector<glm::mat4> anim_pose;
-        std::vector<glm::mat4> skin_pose;
+        std::vector<glm::mat4> anim_pose = {glm::identity<glm::mat4>()};
+        std::vector<glm::mat4> skin_pose = {glm::identity<glm::mat4>()};
         const rtron::mesh& mesh;
 
         glm::mat4 transform(u32 joint_idx) const noexcept;

@@ -10,8 +10,8 @@ namespace rtron {
         // couldn't use that as a variable/field name.
 
         // The transform of each joint in the bind pose
-        std::vector<glm::mat4> bind_pose;
-        std::vector<glm::mat4> inv_bind_pose;
-        std::vector<s32> parents;
+        std::vector<glm::mat4> bind_pose = {glm::identity<glm::mat4>()};;
+        std::vector<glm::mat4> inv_bind_pose = {glm::identity<glm::mat4>()};
+        std::vector<s32> parents = {0};
     };
 }
