@@ -72,7 +72,7 @@ add_executable(rtron
 )
 
 target_link_libraries(rtron PRIVATE glm glfw bobtail cgltf stb physfs-shared)
-target_compile_definitions(rtron PUBLIC GLM_ENABLE_EXPERIMENTAL)
+target_compile_definitions(rtron PUBLIC GLM_ENABLE_EXPERIMENTAL GLM_FORCE_SSE2 GLM_FORCE_AVX)
 
 # Make our executable always use relative shared library paths
 set_target_properties(rtron PROPERTIES
