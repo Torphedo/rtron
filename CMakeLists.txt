@@ -62,6 +62,7 @@ add_executable(rtron
     src/util/camera.cxx
     src/util/scope_timer.cxx
     src/util/framebuffer.cxx
+    src/util/wavefront.cxx
     src/util/cgltf_physfs.c
 
     src/action/action.cxx

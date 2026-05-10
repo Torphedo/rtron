@@ -5,7 +5,6 @@
 #include "rtron_opengl.hxx"
 #include "action/input.hxx"
 #include "brushmap/brushmap_file.hxx"
-#include "render_context.hxx"
 #include "window_bootstrap.hxx"
 #include "assets.hxx"
 #include "rtron.hxx"
