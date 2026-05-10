@@ -80,6 +80,22 @@ void rtron::main::render_scene(glm::mat4 portal_xform) {
     ctx.unbind();
 }
 
+void rtron::main::render_scene_prepassed(glm::mat4 portal_xform) {
+    // Depth pre-pass
+    glColorMask(0, 0, 0, 0);
+    render_scene(portal_xform);
+
+    // Final render, now with 0 overdraw
+    glColorMask(1, 1, 1, 1);
+    glDepthMask(0);
+    glDepthFunc(GL_LEQUAL);
+    render_scene(portal_xform);
+
+    // Reset state
+    glDepthMask(1);
+    glDepthFunc(GL_LESS);
+}
+
 void rtron::main::render() {
     scope_timer overallTimer("renderAllPasses");
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
@@ -90,7 +106,7 @@ void rtron::main::render() {
     {
         scope_timer timer("renderWorldFirstPass");
         glDisable(GL_STENCIL_TEST);
-        render_scene();
+        render_scene_prepassed();
     }
 
     // Fill *only* the stencil buffer where the portal planes are
@@ -125,10 +141,10 @@ void rtron::main::render() {
         glClear(GL_DEPTH_BUFFER_BIT);
         glStencilFunc(GL_EQUAL, MASK_ENTRANCE, 0xFF);
         glm::mat4 portal_xform = calc_portal_xform(source, target);
-        render_scene(portal_xform);
+        render_scene_prepassed(portal_xform);
 
         glStencilFunc(GL_EQUAL, MASK_EXIT, 0xFF);
         portal_xform = calc_portal_xform(target, source);
-        render_scene(portal_xform);
+        render_scene_prepassed(portal_xform);
     }
 }
