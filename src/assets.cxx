@@ -11,6 +11,9 @@
 #include "rtron_opengl.hxx"
 #include "util/cgltf_physfs.h"
 #include "util/util.hxx"
+#include "util/scope_timer.hxx"
+#include "common/image.h"
+#include "common/file.h"
 
 void obj_get_info(const char* txt, s32& out_vert_count, s32& out_idx_count, bool& out_has_uvs) {
     assert(txt != nullptr);
@@ -141,6 +144,114 @@ parsed_obj obj_load(const char* text) {
     return out;
 }
 
+void upload_texture(texture img, gl_obj texture_id) {
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture_id);
+
+    // Wrapping & filtering settings
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, 16.0f);
+
+    if (img.compressed) {
+        GLenum format = 0;
+        GLint size = (img.height * img.width);
+        bool block_compressed = true;
+        switch (img.fmt) {
+            case DXT3:
+                format = GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;
+                break;
+            case DXT5:
+                format = GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
+                break;
+            case DXT1:
+                format = GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
+                size /= 2;
+                break;
+            default:
+                block_compressed = false;
+                break;
+        };
+
+        if (block_compressed) {
+            // Re-upload the texture
+            glCompressedTexImage2D(GL_TEXTURE_2D, 0, format, img.width, img.height, 0, size, img.data);
+        } else {
+            GLenum gl_size = 0;
+            GLenum internalFormat = 0;
+            GLenum glFormat = GL_RGBA;
+            // These aren't considered compressed by OpenGL
+            switch (img.fmt) {
+                case DDS_FORMAT_BGRA_5551:
+                    gl_size = GL_UNSIGNED_SHORT_5_5_5_1;
+                    internalFormat = GL_RGB5_A1;
+                    break;
+                case DDS_FORMAT_BGR_565:
+                    gl_size = GL_UNSIGNED_SHORT_5_6_5;
+                    internalFormat = GL_RGB5;
+                    glFormat = GL_RGB;
+                    break;
+                case DDS_FORMAT_BGRA_4444:
+                    gl_size = GL_UNSIGNED_SHORT_4_4_4_4;
+                    internalFormat = GL_RGBA4;
+                    break;
+                default:
+                    LOG_MSG(error, "Unknown bobtail compressed format code: %d\n", img.fmt);
+                    // Exit! Otherwise the internal format will be 0 and crash.
+                    return;
+            }
+
+            glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, img.width, img.height, 0, glFormat, gl_size, img.data);
+        }
+    } else {
+        // "Raw" uncompressed image
+        GLenum gl_size = GL_UNSIGNED_BYTE;
+        GLint gl_format;
+
+        switch (img.unit_size) {
+            case 1:
+                gl_size = GL_UNSIGNED_BYTE;
+                break;
+            case 2:
+                gl_size = GL_UNSIGNED_SHORT;
+                break;
+            case 4:
+                gl_size = GL_UNSIGNED_INT;
+                break;
+            default:
+                LOG_MSG(warning, "Unknown unit size %d, assuming 8-bit.\n", img.unit_size);
+                break;
+        }
+
+        switch (img.channels) {
+            case 1:
+                gl_format = GL_RED;
+                break;
+            case 2:
+                gl_format = GL_RG;
+                break;
+            case 3:
+                gl_format = GL_RGB;
+                break;
+            case 4:
+                gl_format = GL_RGBA;
+                break;
+            default:
+                LOG_MSG(error, "Unsupported channel count (%d)\n", img.channels);
+                break;
+        }
+
+        GLint internalFormat = gl_format;
+        glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, img.width, img.height, 0, gl_format, gl_size, img.data);
+    }
+    glGenerateMipmap(GL_TEXTURE_2D);
+
+    // Reset state
+    glBindTexture(GL_TEXTURE_2D, 0);
+}
+
 /// Load a texture supported by stb_image.h
 /// @param data The image buffer
 /// @param size The size of the image data
@@ -152,54 +263,53 @@ gl_obj load_texture_stbi(const void* data, u32 size) {
         return 0;
     }
 
-    if (false) {
-        fail:
+    texture tex = {};
+    int x, y, channels;
+    {
+        scope_timer timer("stbiDecode", true);
+        tex.data = stbi_load_from_memory((const stbi_uc*)data, size, &x, &y, &channels, 0);
+    }
+    if (!tex.data) {
+        LOG_MSG(error, "Failed to decode texture!\n");
         glDeleteTextures(1, &out);
         return 0;
     }
 
-    int x, y, channels;
-    void* decoded = stbi_load_from_memory((const stbi_uc*)data, size, &x, &y, &channels, 0);
-    if (!decoded) {
-        goto fail;
-    }
-
-    u32 gl_format = GL_RED;
-    switch (channels) {
-        case 2:
-            gl_format = GL_RG;
-            break;
-        case 3:
-            gl_format = GL_RGB;
-            break;
-        case 4:
-            gl_format = GL_RGBA;
-            break;
-        default:
-            break;
-    }
+    tex.width = x;
+    tex.height = y;
+    tex.unit_size = 1;
+    tex.channels = channels;
 
     // Upload to GPU & free CPU buffer
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, out);
-    glTexImage2D(GL_TEXTURE_2D, 0, gl_format, x, y, 0, gl_format, GL_UNSIGNED_BYTE, decoded);
-    glGenerateMipmap(GL_TEXTURE_2D);
-    free(decoded);
+    upload_texture(tex, out);
+    free(tex.data);
     return out;
 }
 
 gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint) {
     const bool hint_png = (strcmp(mime_hint, "image/png") == 0);
     const bool hint_jpeg = (strcmp(mime_hint, "image/jpeg") == 0);
+    const bool hint_dds = (strcmp(mime_hint, "image/dds") == 0);
     gl_obj out = 0;
 
-    out = load_texture_stbi(data, size);
+    if (hint_png || hint_jpeg) {
+        out = load_texture_stbi(data, size);
+    }
+    else if (hint_dds) {
+        texture tex = image_load_memory(data, size, false);
+        glGenTextures(1, &out);
+        if (out == 0) {
+            return 0;
+        }
+        upload_texture(tex, out);
+    } else {
+        LOG_MSG(warning, "No MIME type found...\n");
+        assert(false);
+    }
+
     if (out != 0) {
         return out;
     }
-
-    // TODO: The Bobtail DDS parser should take a buffer to work with PhysicsFS
-    // TODO: Add DDS support
 
     return 0;
 }
@@ -280,7 +390,14 @@ gl_obj load_cgltf_texture(const cgltf_texture& tex) {
     const auto* buffer = image->buffer_view->buffer;
     const stbi_uc* data = (u8*)buffer->data + image->buffer_view->offset;
 
-    gl_obj out = load_texture_memory(data, image->buffer_view->size, mime_type);
+    gl_obj out = 0;
+
+    if (data) {
+        out = load_texture_memory(data, image->buffer_view->size, mime_type);
+    } else {
+        LOG_MSG(warning, "Data is missing??\n");
+    }
+
     if (out != 0) {
         return out;
     }
