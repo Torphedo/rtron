@@ -142,9 +142,27 @@ glm::mat4 camera::proj_view() const noexcept {
     // Projection matrix
     glm::mat4 projection = {0};
     const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
-    projection = glm::perspectiveFovRH_NO(glm::radians(70.0f), float(mode->width), float(mode->height), 0.1f, 500.0f);
+    if (orthographic) {
+        const float height = (float)mode->height / 50.0f;
+        const float width = (float)mode->width / 50.0f;
+        projection = glm::orthoRH_NO(width, -width, height, -height, near, far);
+    } else {
+        projection = glm::perspectiveFovRH_NO(fov_angle, float(mode->width), float(mode->height), near, far);
+    }
 
     // Camera matrix
     const glm::mat4 view = view_matrix();
     return projection * view;
+}
+
+void camera::lookat(glm::vec3 target) noexcept {
+    const glm::vec3 dir = glm::normalize(target - pos);
+    const glm::vec3 source = glm::vec3(1, 0, 0);
+    const float rotation_mag = acos(glm::dot(source, dir));
+    glm::vec3 rotation_axis = glm::cross(source, dir);
+    if (glm::length(rotation_axis) == 0) {
+        rotation_axis = source;
+    }
+
+    orbit_angles = glm::angleAxis(rotation_mag, rotation_axis);
 }

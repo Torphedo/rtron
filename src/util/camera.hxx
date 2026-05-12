@@ -18,6 +18,13 @@ struct camera {
     float radius = 30.0f;
     float move_speed = 7.0f;
     float mouse_sens = 0.015f;
+
+    // Projection settings
+    float fov_angle = glm::radians(70.0f);
+    float near = 0.1f;
+    float far = 500.0f;
+    bool orthographic = false;
+
     glm::vec2 last_cursor = {};
 
     bool invert_mouse_x = true;
@@ -50,6 +57,8 @@ struct camera {
 
     // Get combined projection & view matrix for the current camera position
     glm::mat4 proj_view() const noexcept;
+
+    void lookat(glm::vec3 target) noexcept;
 
 private:
     /// @brief Get camera position relative to the orbit center point
