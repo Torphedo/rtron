@@ -23,6 +23,8 @@ struct camera {
     float fov_angle = glm::radians(70.0f);
     float near = 0.1f;
     float far = 500.0f;
+
+    float ortho_size = 30.0f; // Size of the view frustum in orthographic mode
     bool orthographic = false;
 
     glm::vec2 last_cursor = {};

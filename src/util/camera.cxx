@@ -142,9 +142,8 @@ glm::mat4 camera::proj_matrix() const noexcept {
     glm::mat4 projection = {0};
     const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
     if (orthographic) {
-        const float height = (float)mode->height / 50.0f;
-        const float width = (float)mode->width / 50.0f;
-        projection = glm::orthoRH_NO(width, -width, height, -height, near, far);
+        const float size = ortho_size;
+        projection = glm::orthoRH_NO(size, -size, size, -size, near, far);
     } else {
         projection = glm::perspectiveFovRH_NO(fov_angle, float(mode->width), float(mode->height), near, far);
     }

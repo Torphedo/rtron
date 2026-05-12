@@ -30,7 +30,9 @@ render_context::render_context(u32 width, u32 height) noexcept {
         LOG_MSG(error, "Failed to set up %dx%d GLFW window!\n", width, height);
         return;
     }
-    shadowmap_depth.setup(width, height, false);
+
+    const u32 shadow_size = width * 1;
+    shadowmap_depth.setup(shadow_size, shadow_size, false);
 
     glEnable(GL_BLEND);
     diffuse_shader = program_compile_src(generic_vert, diffuse_frag);

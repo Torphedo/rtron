@@ -56,11 +56,21 @@ float calcShadow(vec4 lightspace_pos, vec3 normal) {
     vec3 projCoords = lightspace_pos.xyz / lightspace_pos.w;
     projCoords = (projCoords * 0.5) + 0.5;
 
-    float closestDepth = texture(shadowmap, projCoords.xy).r;
     // TODO: Add a proper bias based on light angle
     float currentDepth = projCoords.z - 0.002;
 
-    return (currentDepth > closestDepth) ? 1.0 : 0.0;
+    float res = 0;
+    const float step = 3.5 / 10000;
+    for (int x = -1; x <= 1; x++) {
+        for (int y = -1; y <= 1; y++) {
+            vec2 offset = vec2(x, y) * step;
+            float sample = texture(shadowmap, projCoords.xy + offset).r;
+            res += (currentDepth > sample) ? 1.0 : 0.0;
+        }
+    }
+    res /= 9.0;
+    return res;
+
 }
 
 void main() {
@@ -72,6 +82,7 @@ void main() {
 
     // Normal map is in the [0, 1] range, map it to [-1, 1]
     vec3 normal_sample = (texture(normal_texture, fs_in.texcoord).rgb * 2.0) - 1.0;
+    normal_sample.y = -normal_sample.y;
     vec3 normal = normalize(fs_in.TBN * normal_sample);
 
     vec3 coeff = vec3(0.6, 0.9, 0.5);
