@@ -63,14 +63,17 @@ void rtron::main::update() {
     }
 }
 
-void rtron::main::render_scene(glm::mat4 portal_xform) {
+void rtron::main::render_scene(glm::mat4 portal_xform, glm::mat4 lightxform) {
     ctx.bind();
 
     brush_light light;
     if (!map.lights.empty()) {
         light = map.lights[0];
     }
+    light.normal = glm::vec3(0.70710, 0.70710, 0.70710);
+    light.pos = -light.pos;
 
+    glUniformMatrix4fv(ctx.uniform_lightxform, 1, GL_FALSE, (float*)&lightxform);
     glUniform3f(ctx.uniform_lightpos, light.pos.x, light.pos.y, light.pos.z);
     glUniform3f(ctx.uniform_lightdir, light.normal.x, light.normal.y, light.normal.z);
     for (rtron::mesh_instance& inst : instances) {
@@ -85,11 +88,30 @@ void rtron::main::render_scene_prepassed(glm::mat4 portal_xform) {
     glColorMask(0, 0, 0, 0);
     render_scene(portal_xform);
 
+    // Render shadow map
+    brush_light light;
+    if (!map.lights.empty()) {
+        light = map.lights[0];
+    }
+    light.normal = glm::vec3(0.70710, 0.70710, 0.70710);
+    light.pos = glm::vec3(1, 50, 0);
+
+    ctx.shadowmap_depth.bind();
+    glClear(GL_DEPTH_BUFFER_BIT);
+    camera old_cam = ctx.cam;
+    ctx.cam.set_mode(CAMERA_ORBIT);
+    ctx.cam.lookat(light.pos);
+    ctx.cam.orthographic = true;
+    glm::mat4 light_xform = ctx.cam.proj_view();
+    render_scene(portal_xform);
+    ctx.cam = old_cam;
+    ctx.shadowmap_depth.unbind();
+
     // Final render, now with 0 overdraw
     glColorMask(1, 1, 1, 1);
     glDepthMask(0);
     glDepthFunc(GL_LEQUAL);
-    render_scene(portal_xform);
+    render_scene(portal_xform, light_xform);
 
     // Reset state
     glDepthMask(1);

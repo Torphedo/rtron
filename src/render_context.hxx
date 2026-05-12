@@ -12,6 +12,7 @@ struct render_context {
     // Whether the viewport has been set up and can be rendered to.
     bool initialized = false;
     GLFWwindow* window = nullptr;
+    framebuffer shadowmap_depth;
 
     double one_frame_ago = 0.0;
     double two_frames_ago = 0.0;
@@ -49,12 +50,13 @@ struct render_context {
     // Light state
     gl_obj uniform_lightpos = 0;
     gl_obj uniform_lightdir = 0;
+    gl_obj uniform_lightxform = 0;
 
     // Color texture sampler. We call it albedo since it's the same number of
     // characters as "normal" and means the same thing.
     gl_obj uniform_sampler_albedo = 0;
     gl_obj uniform_sampler_normal = 0;
-    gl_obj uniform_sampler_lightmap = 0;
+    gl_obj uniform_sampler_shadowmap = 0;
 
     // Camera, misc. rendering state
     camera cam;

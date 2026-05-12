@@ -30,6 +30,7 @@ render_context::render_context(u32 width, u32 height) noexcept {
         LOG_MSG(error, "Failed to set up %dx%d GLFW window!\n", width, height);
         return;
     }
+    shadowmap_depth.setup(width, height, false);
 
     glEnable(GL_BLEND);
     diffuse_shader = program_compile_src(generic_vert, diffuse_frag);
@@ -71,6 +72,7 @@ render_context::render_context(u32 width, u32 height) noexcept {
 
 render_context::~render_context() noexcept {
     if (initialized) {
+        shadowmap_depth.destroy();
         glDeleteProgram(diffuse_shader);
         glDeleteProgram(uv_shader);
         glfwTerminate();
@@ -159,7 +161,7 @@ void render_context::bind() noexcept {
 
     glUniform1i(uniform_sampler_albedo, 0);
     glUniform1i(uniform_sampler_normal, 1);
-    glUniform1i(uniform_sampler_lightmap, 2);
+    glUniform1i(uniform_sampler_shadowmap, 2);
 }
 
 void render_context::unbind() noexcept {
@@ -182,10 +184,11 @@ void render_context::set_shader(gl_obj shader, bool force) noexcept {
     uniform_color = glGetUniformLocation(active_shader, "color");
     uniform_lightpos = glGetUniformLocation(active_shader, "lightpos");
     uniform_lightdir = glGetUniformLocation(active_shader, "lightdir");
+    uniform_lightxform = glGetUniformLocation(active_shader, "lightxform");
 
     uniform_sampler_albedo = glGetUniformLocation(active_shader, "albedo_texture");
     uniform_sampler_normal = glGetUniformLocation(active_shader, "normal_texture");
-    uniform_sampler_lightmap = glGetUniformLocation(active_shader, "lightmap_texture");
+    uniform_sampler_shadowmap = glGetUniformLocation(active_shader, "shadowmap");
     bind();
 }
 void render_context::invoke_primitive_shader(gl_obj shader, u32 index_mode, glm::vec3 color, glm::mat4 proj, glm::mat4 view, glm::mat4 model, u32 index_count) {

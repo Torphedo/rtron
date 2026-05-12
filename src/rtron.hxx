@@ -32,7 +32,7 @@ namespace rtron {
         /// can be used to render the world as seen through a portal.
         /// @param portal_xform A world space transform, applied after the model
         /// transform but before the view/projection.
-        void render_scene(glm::mat4 portal_xform = glm::identity<glm::mat4>());
+        void render_scene(glm::mat4 portal_xform = glm::identity<glm::mat4>(), glm::mat4 lightxform = glm::identity<glm::mat4>());
 
         void render_scene_prepassed(glm::mat4 portal_xform = glm::identity<glm::mat4>());
     };

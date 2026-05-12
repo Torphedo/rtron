@@ -6,12 +6,14 @@ in VS_OUT {
     vec2 texcoord;
     vec3 normal;
     mat3 TBN;
+    vec4 lightspace_pos;
 }fs_in;
 uniform vec3 cam_dir;
 uniform vec3 lightpos;
 uniform vec3 lightdir;
 uniform sampler2D albedo_texture;
 uniform sampler2D normal_texture;
+uniform sampler2D shadowmap;
 
 vec3 calc_phong_coeff(vec3 k, vec3 surfNormal, float exponent) {
     float kAmbient = k.x;
@@ -50,6 +52,17 @@ vec3 calc_phong(vec3 k, vec3 normal, vec3 color) {
     return finalColor;
 }
 
+float calcShadow(vec4 lightspace_pos, vec3 normal) {
+    vec3 projCoords = lightspace_pos.xyz / lightspace_pos.w;
+    projCoords = (projCoords * 0.5) + 0.5;
+
+    float closestDepth = texture(shadowmap, projCoords.xy).r;
+    // TODO: Add a proper bias based on light angle
+    float currentDepth = projCoords.z - 0.002;
+
+    return (currentDepth > closestDepth) ? 1.0 : 0.0;
+}
+
 void main() {
     vec4 color = texture(albedo_texture, fs_in.texcoord);
     // TODO: Do alpha blending here.
@@ -61,7 +74,11 @@ void main() {
     vec3 normal_sample = (texture(normal_texture, fs_in.texcoord).rgb * 2.0) - 1.0;
     vec3 normal = normalize(fs_in.TBN * normal_sample);
 
-    color.xyz = calc_phong(vec3(0.5, 0.9, 0.5), normal, color.xyz);
+    vec3 coeff = vec3(0.6, 0.9, 0.5);
+    float shadow = calcShadow(fs_in.lightspace_pos, normal);
+    coeff.yz *= 1 - shadow;
+
+    color.xyz = calc_phong(coeff, normal, color.xyz);
     fragment_rgba = color;
 }
 )";

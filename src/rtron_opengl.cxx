@@ -108,6 +108,9 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, ctx.textures[prim.normal_texture]);
 
+        glActiveTexture(GL_TEXTURE2);
+        glBindTexture(GL_TEXTURE_2D, ctx.shadowmap_depth.depth_tex);
+
         // Draw normally
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, prim.idxbuf);
         glDrawElements(index_mode, prim.num_indices, GL_UNSIGNED_SHORT, 0);
