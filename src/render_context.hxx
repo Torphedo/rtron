@@ -36,10 +36,17 @@ struct render_context {
     gl_obj primitive_vao;
 
     // Uniform locations (to send data to the shader each frame)
+
+    // 3D Transforms
     gl_obj uniform_skin_xforms = 0; // Skinning matrix array
-    gl_obj uniform_pvm = 0; // Projection-view-model transform matrix
+    gl_obj uniform_proj = 0; // Projection matrix
+    gl_obj uniform_view = 0;
+    gl_obj uniform_model = 0;
+
     gl_obj uniform_cam_dir = 0; // Camera view direction vector
-    gl_obj uniform_color = 0; // RGB color
+    gl_obj uniform_color = 0;   // RGB color for untextured objects
+
+    // Light state
     gl_obj uniform_lightpos = 0;
     gl_obj uniform_lightdir = 0;
 
@@ -75,24 +82,27 @@ struct render_context {
     /// Draw a cube / rectangular prism
     /// @param xform The transform to apply
     /// @param color The solid color to render the primitive with
-    /// @param proj_view Your camera transform
-    void draw_cube(glm::mat4 xform, glm::vec3 color, glm::mat4 proj_view) noexcept;
+    /// @param proj Your projection transform
+    /// @param view Your camera transform
+    void draw_cube(glm::mat4 xform, glm::vec3 color, glm::mat4 proj, glm::mat4 view) noexcept;
 
     /// Draw a cube / rectangular prism
     /// @param origin The origin of the primitive
     /// @param extent The X/Y/Z scale to apply
     /// @param rot The rotation to apply
     /// @param color The solid color to render the primitive with
-    /// @param proj_view Your camera transform
-    void draw_cube(glm::vec3 origin, glm::vec3 extent, glm::quat rot, glm::vec3 color, glm::mat4 proj_view) noexcept;
+    /// @param proj Your projection transform
+    /// @param view Your camera transform
+    void draw_cube(glm::vec3 origin, glm::vec3 extent, glm::quat rot, glm::vec3 color, glm::mat4 proj, glm::mat4 view) noexcept;
 
     /// Draw a 2D plane
     /// @param origin The origin of the primitive
     /// @param extent The X/Y scale to apply
     /// @param normal The direction the plane should face
     /// @param color The solid color to render the primitive with
-    /// @param proj_view Your camera transform
-    void draw_plane(glm::vec3 origin, glm::vec2 extent, glm::vec3 normal, glm::vec3 color, glm::mat4 proj_view) noexcept;
+    /// @param proj Your projection transform
+    /// @param view Your camera transform
+    void draw_plane(glm::vec3 origin, glm::vec2 extent, glm::vec3 normal, glm::vec3 color, glm::mat4 proj, glm::mat4 view) noexcept;
 
     u32 add_texture(gl_obj tex) {
         if (tex != 0) {
@@ -105,7 +115,7 @@ struct render_context {
 
 private:
     u32 cur_tex_id = 1;
-    void invoke_primitive_shader(gl_obj shader, gl_obj vao, glm::vec3 color, glm::mat4 pvm, u32 index_count);
+    void invoke_primitive_shader(gl_obj shader, u32 index_mode, glm::vec3 color, glm::mat4 proj, glm::mat4 view, glm::mat4 model, u32 index_count);
 };
 
 // Bind a shader on a render context until the end of a scope

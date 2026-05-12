@@ -7,7 +7,9 @@ layout (location = ATTRIBUTE_TEXCOORD) in vec2 a_texcoord;
 layout (location = ATTRIBUTE_NORMAL) in vec3 a_normal;
 layout (location = ATTRIBUTE_TANGENT) in vec3 a_tangent;
 
-uniform mat4 pvm;
+uniform mat4 projT;
+uniform mat4 viewT;
+uniform mat4 modelT;
 
 out VS_OUT {
     vec2 texcoord;
@@ -17,6 +19,7 @@ out VS_OUT {
 
 void main() {
     vec4 total_pos = vec4(a_pos, 1.0);
+    mat4 pvm = projT * viewT * modelT;
 
     gl_Position = pvm * total_pos;
     vs_out.normal = a_normal;

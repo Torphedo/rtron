@@ -83,8 +83,11 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
     }
 
     const glm::vec3 facing = ctx.cam.facing();
+    const glm::mat4 projT = ctx.cam.proj_matrix();
+    const glm::mat4 viewT = ctx.cam.view_matrix();
     glUniform3f(ctx.uniform_cam_dir, facing.x, facing.y, facing.z);
-    glm::mat4 cam_xform = ctx.cam.proj_view();
+    glUniformMatrix4fv(ctx.uniform_proj, 1, GL_FALSE, (float*)&projT);
+    glUniformMatrix4fv(ctx.uniform_view, 1, GL_FALSE, (float*)&viewT);
 
     for (const primitive& prim : primitives) {
         if (!prim.active) {
@@ -93,11 +96,10 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
 
         glBindVertexArray(prim.vao);
 
-        glm::mat4 xform = instance.transform(prim.joint_idx);
+        const glm::mat4 xform = instance.transform(prim.joint_idx);
+        glm::mat4 modelT = portal_xform * xform;
 
-        glm::mat4 pvm = cam_xform * portal_xform * xform;
-
-        glUniformMatrix4fv(ctx.uniform_pvm, 1, GL_FALSE, (float*)&pvm);
+        glUniformMatrix4fv(ctx.uniform_model, 1, GL_FALSE, (float*)&modelT);
         glUniformMatrix4fv(ctx.uniform_skin_xforms, instance.skin_pose.size(), GL_FALSE, (float*)instance.skin_pose.data());
 
         glActiveTexture(GL_TEXTURE0);
@@ -116,10 +118,9 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
             // If there's no normals, we scale it instead.
             const bool has_normal = prim.attributes[ATTRIBUTE_NORMAL].exists;
             if (!has_normal) {
-                xform = glm::scale(xform, glm::vec3(1.1f, 1.1f, 1.1f));
-                pvm = cam_xform * xform;
+                modelT = glm::scale(xform, glm::vec3(1.1f, 1.1f, 1.1f));
             }
-            glUniformMatrix4fv(ctx.uniform_pvm, 1, GL_FALSE, (float*)&pvm);
+            glUniformMatrix4fv(ctx.uniform_model, 1, GL_FALSE, (float*)&modelT);
 
             // Render the mesh inside out to create an outline.
             glCullFace(GL_FRONT);

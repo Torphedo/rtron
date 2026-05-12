@@ -11,16 +11,17 @@ void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm
         assert(brush.type == BRUSH_RECT);
         const brush_material& mat = map.materials[brush.material_id];
 
-        const glm::mat4 proj_view = cam.proj_view();
+        const glm::mat4 proj = cam.proj_matrix();
+        const glm::mat4 view = cam.view_matrix();
         if (mat.type == MATERIAL_COLOR) {
-            ctx.draw_cube(brush.origin, brush.extent, brush.rotation, mat.color, proj_view * portal_xform);
+            ctx.draw_cube(brush.origin, brush.extent, brush.rotation, mat.color, proj, view * portal_xform);
         } else {
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, mat.albedo);
             glActiveTexture(GL_TEXTURE1);
             glBindTexture(GL_TEXTURE_2D, mat.normal);
 
-            ctx.draw_cube(brush.origin, brush.extent, brush.rotation, mat.color, proj_view * portal_xform);
+            ctx.draw_cube(brush.origin, brush.extent, brush.rotation, mat.color, proj, view * portal_xform);
             glBindTexture(GL_TEXTURE_2D, 0);
         }
     }

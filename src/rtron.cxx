@@ -114,17 +114,18 @@ void rtron::main::render() {
         scope_timer timer("renderPortalStencilingPass");
         glEnable(GL_STENCIL_TEST);
         portal_start_stenciling();
-        const glm::mat4 proj_view = ctx.cam.proj_view();
+        const glm::mat4 proj = ctx.cam.proj_matrix();
+        const glm::mat4 view = ctx.cam.view_matrix();
         for (const portaldef &portal: map.portals) {
             const portal_endpoint& source = portal.source;
             const portal_endpoint& target = portal.target;
             const glm::vec3 color(0, 0, 0);
 
             glStencilFunc(GL_ALWAYS, MASK_ENTRANCE, 0xFF);
-            ctx.draw_plane(source.pos, portal.extent, source.normal, color, proj_view);
+            ctx.draw_plane(source.pos, portal.extent, source.normal, color, proj, view);
 
             glStencilFunc(GL_ALWAYS, MASK_EXIT, 0xFF);
-            ctx.draw_plane(target.pos, portal.extent, target.normal, color, proj_view);
+            ctx.draw_plane(target.pos, portal.extent, target.normal, color, proj, view);
         }
         portal_stop_stenciling();
     }
