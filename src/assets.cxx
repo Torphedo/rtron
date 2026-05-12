@@ -13,16 +13,9 @@
 #include "util/util.hxx"
 #include "util/scope_timer.hxx"
 
-void upload_texture(texture img, gl_obj texture_id) {
+void upload_texture(texture img, gl_obj texture_id, bool linearFilter) {
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, texture_id);
-
-    // Wrapping & filtering settings
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, 16.0f);
 
     if (img.compressed) {
         GLenum format = 0;
@@ -115,6 +108,16 @@ void upload_texture(texture img, gl_obj texture_id) {
         GLint internalFormat = gl_format;
         glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, img.width, img.height, 0, gl_format, gl_size, img.data);
     }
+
+    int minFilter = linearFilter ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST;
+    int magFilter = linearFilter ? GL_LINEAR : GL_NEAREST;
+    // Wrapping & filtering settings
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minFilter);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, magFilter);
+    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, 16.0f);
+
     glGenerateMipmap(GL_TEXTURE_2D);
 
     // Reset state
@@ -125,7 +128,7 @@ void upload_texture(texture img, gl_obj texture_id) {
 /// @param data The image buffer
 /// @param size The size of the image data
 /// @return The OpenGL texture ID, or 0 on failure
-gl_obj load_texture_stbi(const void* data, u32 size) {
+gl_obj load_texture_stbi(const void* data, u32 size, bool linearFilter) {
     gl_obj out = 0;
     glGenTextures(1, &out);
     if (out == 0) {
@@ -150,27 +153,27 @@ gl_obj load_texture_stbi(const void* data, u32 size) {
     tex.channels = channels;
 
     // Upload to GPU & free CPU buffer
-    upload_texture(tex, out);
+    upload_texture(tex, out, linearFilter);
     free(tex.data);
     return out;
 }
 
-gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint) {
+gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint, bool linearFilter) {
     const bool hint_png = (strcmp(mime_hint, "image/png") == 0);
     const bool hint_jpeg = (strcmp(mime_hint, "image/jpeg") == 0);
     const bool hint_dds = (strcmp(mime_hint, "image/dds") == 0);
     gl_obj out = 0;
 
     if (hint_png || hint_jpeg) {
-        out = load_texture_stbi(data, size);
+        out = load_texture_stbi(data, size, linearFilter);
     }
     else if (hint_dds) {
-        texture tex = image_load_memory(data, size, false);
+        texture tex = image_load_memory(data, size, linearFilter);
         glGenTextures(1, &out);
         if (out == 0) {
             return 0;
         }
-        upload_texture(tex, out);
+        upload_texture(tex, out, linearFilter);
     } else {
         LOG_MSG(warning, "No MIME type found...\n");
         assert(false);
@@ -183,7 +186,7 @@ gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint) {
     return 0;
 }
 
-gl_obj load_texture_file(const char* path) {
+gl_obj load_texture_file(const char* path, bool linearFilter) {
     PHYSFS_File* f = PHYSFS_openRead(path);
     if (!f) {
         LOG_MSG(error, "Failed to open '%s' via PhysicsFS\n", path);
@@ -199,7 +202,7 @@ gl_obj load_texture_file(const char* path) {
 
     PHYSFS_readBytes(f, buf, size);
     PHYSFS_close(f);
-    gl_obj texture = load_texture_memory(buf, size);
+    gl_obj texture = load_texture_memory(buf, size, "", linearFilter);
 
     free(buf);
     return texture;
@@ -253,7 +256,7 @@ void cgltf_print_error(cgltf_result res) {
     LOG_MSG(error, "CGLTF error: %s\n", cgltf_err_messages[res]);
 }
 
-gl_obj load_cgltf_texture(const cgltf_texture& tex) {
+gl_obj load_cgltf_texture(const cgltf_texture& tex, bool linearFilter) {
     const auto* image = tex.image;
     const char* mime_type = tex.image->mime_type;
     const auto* buffer = image->buffer_view->buffer;
@@ -262,7 +265,7 @@ gl_obj load_cgltf_texture(const cgltf_texture& tex) {
     gl_obj out = 0;
 
     if (data) {
-        out = load_texture_memory(data, image->buffer_view->size, mime_type);
+        out = load_texture_memory(data, image->buffer_view->size, mime_type, linearFilter);
     } else {
         LOG_MSG(warning, "Data is missing??\n");
     }
@@ -381,12 +384,12 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
         const auto& normal = mat->normal_texture;
 
         if (base_color.texture) {
-            gl_obj tex = load_cgltf_texture(*base_color.texture);
+            gl_obj tex = load_cgltf_texture(*base_color.texture, false);
             vb.color_texture = ctx.add_texture(tex);
         }
 
         if (normal.texture) {
-            gl_obj normal_tex = load_cgltf_texture(*normal.texture);
+            gl_obj normal_tex = load_cgltf_texture(*normal.texture, true);
             vb.normal_texture = ctx.add_texture(normal_tex);
         }
     }
