@@ -156,8 +156,6 @@ void render_context::update(GLFWwindow* window) noexcept {
 void render_context::bind() noexcept {
     // Bind shader & upload camera transform
     glUseProgram(active_shader);
-    glm::vec3 facing = cam.facing();
-    glUniform3fv(uniform_cam_dir, 1, (float*)&facing);
 
     glUniform1i(uniform_sampler_albedo, 0);
     glUniform1i(uniform_sampler_normal, 1);
@@ -166,6 +164,15 @@ void render_context::bind() noexcept {
 
 void render_context::unbind() noexcept {
     glUseProgram(0);
+}
+
+void render_context::upload_camera_state() noexcept {
+    const glm::mat4 projT = cam.proj_matrix();
+    const glm::mat4 viewT = cam.view_matrix();
+    const glm::vec3 facing = cam.facing();
+    glUniformMatrix4fv(uniform_proj, 1, GL_FALSE, (float*)&projT);
+    glUniformMatrix4fv(uniform_view, 1, GL_FALSE, (float*)&viewT);
+    glUniform3f(uniform_cam_dir, facing.x, facing.y, facing.z);
 }
 
 void render_context::set_shader(gl_obj shader, bool force) noexcept {
@@ -191,39 +198,35 @@ void render_context::set_shader(gl_obj shader, bool force) noexcept {
     uniform_sampler_shadowmap = glGetUniformLocation(active_shader, "shadowmap");
     bind();
 }
-void render_context::invoke_primitive_shader(gl_obj shader, u32 index_mode, glm::vec3 color, glm::mat4 proj, glm::mat4 view, glm::mat4 model, u32 index_count) {
+void render_context::invoke_primitive_shader(gl_obj shader, u32 index_mode, glm::vec3 color, glm::mat4 model, u32 index_count) {
     ScopedShader temp(*this, shader);
 
     // We render with a blank VAO, then the shader uses the vertex ID to render
     // hardcoded vertices for a specific primitive.
     glBindVertexArray(primitive_vao);
-    const glm::vec3 facing = cam.facing();
     glUniform3f(uniform_color, color.r, color.g, color.b);
-    glUniformMatrix4fv(uniform_proj, 1, GL_FALSE, (float*)&proj);
-    glUniformMatrix4fv(uniform_view, 1, GL_FALSE, (float*)&view);
     glUniformMatrix4fv(uniform_model, 1, GL_FALSE, (float*)&model);
-    glUniform3f(uniform_cam_dir, facing.x, facing.y, facing.z);
     glDrawArrays(index_mode, 0, index_count);
 }
 
-void render_context::draw_cube(glm::mat4 xform, glm::vec3 color, glm::mat4 proj, glm::mat4 view) noexcept {
-    invoke_primitive_shader(cube_shader, GL_TRIANGLES, color, proj, view, xform, 36);
+void render_context::draw_cube(glm::mat4 xform, glm::vec3 color) noexcept {
+    invoke_primitive_shader(cube_shader, GL_TRIANGLES, color, xform, 36);
 }
 
-void render_context::draw_cube(glm::vec3 origin, glm::vec3 extent, glm::quat rot, glm::vec3 color, glm::mat4 proj, glm::mat4 view) noexcept {
+void render_context::draw_cube(glm::vec3 origin, glm::vec3 extent, glm::quat rot, glm::vec3 color) noexcept {
     glm::mat4 xform = glm::identity<glm::mat4>();
     xform = glm::translate(xform, origin);
     xform = xform * glm::mat4(rot);
     xform = glm::scale(xform, extent);
 
-    draw_cube(xform, color, proj, view);
+    draw_cube(xform, color);
 }
 
-void render_context::draw_plane(glm::vec3 origin, glm::vec2 extent, glm::vec3 normal, glm::vec3 color, glm::mat4 proj, glm::mat4 view) noexcept {
+void render_context::draw_plane(glm::vec3 origin, glm::vec2 extent, glm::vec3 normal, glm::vec3 color) noexcept {
     glm::mat4 xform = glm::identity<glm::mat4>();
     xform = glm::translate(xform, origin);
     xform = glm::scale(xform, glm::vec3(extent, 1.0f));
     xform *= rotation_between(glm::vec3(1, 0, 0), normal);
 
-    invoke_primitive_shader(plane_shader, GL_TRIANGLE_STRIP, color, proj, view, xform, 4);
+    invoke_primitive_shader(plane_shader, GL_TRIANGLE_STRIP, color, xform, 4);
 }

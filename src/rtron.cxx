@@ -76,6 +76,7 @@ void rtron::main::render_scene(glm::mat4 portal_xform, glm::mat4 lightxform) {
     glUniformMatrix4fv(ctx.uniform_lightxform, 1, GL_FALSE, (float*)&lightxform);
     glUniform3f(ctx.uniform_lightpos, light.pos.x, light.pos.y, light.pos.z);
     glUniform3f(ctx.uniform_lightdir, light.normal.x, light.normal.y, light.normal.z);
+    ctx.upload_camera_state();
     for (rtron::mesh_instance& inst : instances) {
         inst.render(ctx, portal_xform);
     }
@@ -86,6 +87,8 @@ void rtron::main::render_scene(glm::mat4 portal_xform, glm::mat4 lightxform) {
 void rtron::main::render_scene_prepassed(glm::mat4 portal_xform) {
     // Depth pre-pass
     glColorMask(0, 0, 0, 0);
+    glDrawBuffer(GL_NONE); // Disable color output
+    glReadBuffer(GL_NONE);
     render_scene(portal_xform);
 
     // Render shadow map
@@ -106,6 +109,9 @@ void rtron::main::render_scene_prepassed(glm::mat4 portal_xform) {
     render_scene(portal_xform);
     ctx.cam = old_cam;
     ctx.shadowmap_depth.unbind();
+
+    glDrawBuffer(GL_BACK); // Enable color output for final render
+    glReadBuffer(GL_BACK);
 
     // Final render, now with 0 overdraw
     glColorMask(1, 1, 1, 1);
@@ -144,10 +150,10 @@ void rtron::main::render() {
             const glm::vec3 color(0, 0, 0);
 
             glStencilFunc(GL_ALWAYS, MASK_ENTRANCE, 0xFF);
-            ctx.draw_plane(source.pos, portal.extent, source.normal, color, proj, view);
+            ctx.draw_plane(source.pos, portal.extent, source.normal, color);
 
             glStencilFunc(GL_ALWAYS, MASK_EXIT, 0xFF);
-            ctx.draw_plane(target.pos, portal.extent, target.normal, color, proj, view);
+            ctx.draw_plane(target.pos, portal.extent, target.normal, color);
         }
         portal_stop_stenciling();
     }

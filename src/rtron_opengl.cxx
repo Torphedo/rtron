@@ -82,12 +82,9 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         return;
     }
 
-    const glm::vec3 facing = ctx.cam.facing();
-    const glm::mat4 projT = ctx.cam.proj_matrix();
-    const glm::mat4 viewT = ctx.cam.view_matrix();
-    glUniform3f(ctx.uniform_cam_dir, facing.x, facing.y, facing.z);
-    glUniformMatrix4fv(ctx.uniform_proj, 1, GL_FALSE, (float*)&projT);
-    glUniformMatrix4fv(ctx.uniform_view, 1, GL_FALSE, (float*)&viewT);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, ctx.shadowmap_depth.depth_tex);
+    glUniformMatrix4fv(ctx.uniform_skin_xforms, instance.skin_pose.size(), GL_FALSE, (float*)instance.skin_pose.data());
 
     for (const primitive& prim : primitives) {
         if (!prim.active) {
@@ -100,16 +97,12 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         glm::mat4 modelT = portal_xform * xform;
 
         glUniformMatrix4fv(ctx.uniform_model, 1, GL_FALSE, (float*)&modelT);
-        glUniformMatrix4fv(ctx.uniform_skin_xforms, instance.skin_pose.size(), GL_FALSE, (float*)instance.skin_pose.data());
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, ctx.textures[prim.color_texture]);
 
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, ctx.textures[prim.normal_texture]);
-
-        glActiveTexture(GL_TEXTURE2);
-        glBindTexture(GL_TEXTURE_2D, ctx.shadowmap_depth.depth_tex);
 
         // Draw normally
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, prim.idxbuf);
