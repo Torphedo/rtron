@@ -64,8 +64,6 @@ void rtron::main::update() {
 }
 
 void rtron::main::render_scene(glm::mat4 portal_xform, glm::mat4 lightxform) {
-    ctx.bind();
-
     brush_light light;
     if (!map.lights.empty()) {
         light = map.lights[0];
@@ -81,10 +79,10 @@ void rtron::main::render_scene(glm::mat4 portal_xform, glm::mat4 lightxform) {
         inst.render(ctx, portal_xform);
     }
     render_map(map, ctx.cam, ctx, portal_xform);
-    ctx.unbind();
 }
 
 void rtron::main::render_scene_prepassed(glm::mat4 portal_xform) {
+    ctx.bind();
     // Depth pre-pass
     glColorMask(0, 0, 0, 0);
     glDrawBuffer(GL_NONE); // Disable color output
@@ -100,16 +98,17 @@ void rtron::main::render_scene_prepassed(glm::mat4 portal_xform) {
     light.pos = glm::vec3(1, 50, 0);
 
     ctx.shadowmap_depth.bind();
-    glClear(GL_DEPTH_BUFFER_BIT);
-    camera old_cam = ctx.cam;
-    ctx.cam.set_mode(CAMERA_ORBIT);
-    ctx.cam.lookat(light.pos);
-    ctx.cam.orthographic = true;
-    glm::mat4 light_xform = ctx.cam.proj_view();
-    render_scene(portal_xform);
-    ctx.cam = old_cam;
+        glClear(GL_DEPTH_BUFFER_BIT);
+        camera old_cam = ctx.cam;
+        ctx.cam.set_mode(CAMERA_ORBIT);
+        ctx.cam.lookat(light.pos);
+        ctx.cam.orthographic = true;
+        glm::mat4 light_xform = ctx.cam.proj_view();
+        render_scene(portal_xform);
+        ctx.cam = old_cam;
     ctx.shadowmap_depth.unbind();
 
+    scope_timer finalTimer("renderFinalPass");
     glDrawBuffer(GL_BACK); // Enable color output for final render
     glReadBuffer(GL_BACK);
 
@@ -122,6 +121,7 @@ void rtron::main::render_scene_prepassed(glm::mat4 portal_xform) {
     // Reset state
     glDepthMask(1);
     glDepthFunc(GL_LESS);
+    ctx.unbind();
 }
 
 void rtron::main::render() {
