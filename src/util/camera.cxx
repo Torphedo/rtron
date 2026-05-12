@@ -138,8 +138,7 @@ glm::mat4 camera::view_matrix() const noexcept {
     return glm::lookAt(position, view_target, camera_up);
 }
 
-glm::mat4 camera::proj_view() const noexcept {
-    // Projection matrix
+glm::mat4 camera::proj_matrix() const noexcept {
     glm::mat4 projection = {0};
     const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
     if (orthographic) {
@@ -149,10 +148,11 @@ glm::mat4 camera::proj_view() const noexcept {
     } else {
         projection = glm::perspectiveFovRH_NO(fov_angle, float(mode->width), float(mode->height), near, far);
     }
+    return projection;
+}
 
-    // Camera matrix
-    const glm::mat4 view = view_matrix();
-    return projection * view;
+glm::mat4 camera::proj_view() const noexcept {
+    return proj_matrix() * view_matrix();
 }
 
 void camera::lookat(glm::vec3 target) noexcept {

@@ -55,6 +55,9 @@ struct camera {
     // Get just the camera transform
     glm::mat4 view_matrix() const noexcept;
 
+    // Get just the projection transform
+    glm::mat4 proj_matrix() const noexcept;
+
     // Get combined projection & view matrix for the current camera position
     glm::mat4 proj_view() const noexcept;
 
