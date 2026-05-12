@@ -19,16 +19,19 @@ void framebuffer::unbind() const noexcept {
     }
 }
 
-bool framebuffer::setup(u16 new_width, u16 new_height) noexcept {
+bool framebuffer::setup(u16 new_width, u16 new_height, bool use_color) noexcept {
     // Setup the OpenGL objects we'll need
     glGenFramebuffers(1, &fbo);
     if (fbo == 0) {
         LOG_MSG(error, "Failed to setup framebuffer object for viewport!\n");
         return false;
     }
-    glGenTextures(1, &this->color_tex);
+
+    if (use_color) {
+        glGenTextures(1, &this->color_tex);
+    }
     glGenTextures(1, &this->depth_tex);
-    if (color_tex == 0 || depth_tex == 0) {
+    if ((use_color && color_tex == 0) || depth_tex == 0) {
         if (color_tex != 0) {
             glDeleteTextures(1, &this->color_tex);
         }
@@ -40,11 +43,13 @@ bool framebuffer::setup(u16 new_width, u16 new_height) noexcept {
         return false;
     }
 
-    // Setup backing color texture for framebuffer
-    glBindTexture(GL_TEXTURE_2D, color_tex);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, new_width, new_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-    // We only really care about the downscale filter
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    if (use_color) {
+        // Setup backing color texture for framebuffer
+        glBindTexture(GL_TEXTURE_2D, color_tex);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, new_width, new_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        // We only really care about the downscale filter
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    }
 
     // Setup backing depth texture for framebuffer
     glBindTexture(GL_TEXTURE_2D, depth_tex);
@@ -52,7 +57,9 @@ bool framebuffer::setup(u16 new_width, u16 new_height) noexcept {
 
     // Actually attach texture to the framebuffer
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color_tex, 0);
+    if (use_color) {
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color_tex, 0);
+    }
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depth_tex, 0);
     // Enable depth testing for this framebuffer since we set up a depth buffer
     glEnable(GL_DEPTH_TEST);
@@ -82,7 +89,9 @@ bool framebuffer::setup(u16 new_width, u16 new_height) noexcept {
 
 void framebuffer::destroy() noexcept {
     glDeleteFramebuffers(1, &fbo);
-    glDeleteTextures(1, &color_tex);
+    if (color_tex) {
+        glDeleteTextures(1, &color_tex);
+    }
     glDeleteTextures(1, &depth_tex);
 }
 

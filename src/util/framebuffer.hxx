@@ -22,7 +22,7 @@ struct framebuffer {
 
     // Set up a custom framebuffer. Returns whether it succeeded, you can also
     // check the [initialized] member.
-    bool setup(u16 new_width, u16 new_height) noexcept;
+    bool setup(u16 new_width, u16 new_height, bool use_color = true) noexcept;
 
     void destroy() noexcept;
 
