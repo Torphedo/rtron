@@ -6,6 +6,7 @@
 #include <stb_image.h>
 
 #include <common/image.h>
+#include <common/path.h>
 
 #include "data_types.hxx"
 #include "rtron_opengl.hxx"
@@ -163,7 +164,6 @@ gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint, bo
     const bool hint_jpeg = (strcmp(mime_hint, "image/jpeg") == 0);
     const bool hint_dds = (strcmp(mime_hint, "image/dds") == 0);
     gl_obj out = 0;
-
     if (hint_png || hint_jpeg) {
         out = load_texture_stbi(data, size, linearFilter);
     }
@@ -186,7 +186,7 @@ gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint, bo
     return 0;
 }
 
-gl_obj load_texture_file(const char* path, bool linearFilter) {
+gl_obj load_texture_file(const char* path, const char* mime_hint, bool linearFilter) {
     PHYSFS_File* f = PHYSFS_openRead(path);
     if (!f) {
         LOG_MSG(error, "Failed to open '%s' via PhysicsFS\n", path);
@@ -202,7 +202,22 @@ gl_obj load_texture_file(const char* path, bool linearFilter) {
 
     PHYSFS_readBytes(f, buf, size);
     PHYSFS_close(f);
-    gl_obj texture = load_texture_memory(buf, size, "", linearFilter);
+
+    if (strlen(mime_hint) == 0) {
+        if (path_has_extension(path, "png")) {
+            mime_hint = "image/png";
+        }
+        else if (path_has_extension(path, "jpeg") || path_has_extension(path, "jpg")) {
+            mime_hint = "image/jpeg";
+        }
+        else if (path_has_extension(path, "dds")){
+            mime_hint = "image/dds";
+        } else {
+            assert(false && "Unsupported image format!");
+        }
+    }
+
+    gl_obj texture = load_texture_memory(buf, size, mime_hint, linearFilter);
 
     free(buf);
     return texture;
@@ -259,10 +274,15 @@ void cgltf_print_error(cgltf_result res) {
 gl_obj load_cgltf_texture(const cgltf_texture& tex, bool linearFilter) {
     const auto* image = tex.image;
     const char* mime_type = tex.image->mime_type;
-    const auto* buffer = image->buffer_view->buffer;
-    const stbi_uc* data = (u8*)buffer->data + image->buffer_view->offset;
 
     gl_obj out = 0;
+    if (!image->buffer_view) {
+        out = load_texture_file(image->uri, "", linearFilter);
+        return out;
+    }
+
+    const auto* buffer = image->buffer_view->buffer;
+    const stbi_uc* data = (u8*)buffer->data + image->buffer_view->offset;
 
     if (data) {
         out = load_texture_memory(data, image->buffer_view->size, mime_type, linearFilter);

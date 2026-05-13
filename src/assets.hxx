@@ -24,4 +24,4 @@ gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint = "
 /// Load a texture from a file
 /// @param path The image's path in PhysicsFS
 /// @return The OpenGL texture ID, or 0 on failure
-gl_obj load_texture_file(const char* path, bool linearFilter);
+gl_obj load_texture_file(const char* path, const char* mime_hint, bool linearFilter);
