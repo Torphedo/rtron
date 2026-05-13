@@ -1,6 +1,7 @@
 // #define IMGUI_DEFINE_MATH_OPERATORS
 // #include <imgui.h>
 #include <glm/gtx/quaternion.hpp>
+#include <glm/gtc/round.hpp>
 
 #include <common/gl/shader.h>
 
@@ -42,7 +43,8 @@ render_context::render_context(u32 width, u32 height) noexcept {
         return;
     }
 
-    const u32 shadow_size = width * 1;
+    const u32 shadow_size = glm::roundPowerOfTwo(width);
+    LOG_MSG(debug, "Framebuffer width = %d, using a shadow map size of %d\n", width, shadow_size);
     shadowmap_depth.setup(shadow_size, shadow_size, false);
 
     glEnable(GL_BLEND);
