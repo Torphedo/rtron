@@ -3,6 +3,7 @@
 #include <glad/glad.h>
 #include "window_bootstrap.hxx"
 #include "action/input.hxx"
+#include <common/gl/gl_debug.h>
 #include <cstdio>
 
 // GLFW only provides a callback for this, and the only way to communicate the
@@ -24,6 +25,7 @@ GLFWwindow* startUp(int width, int height) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, true);
 
     // Create a window
     GLFWwindow* window = glfwCreateWindow(width, height, "RenderTron 9000", NULL, NULL);
@@ -40,6 +42,7 @@ GLFWwindow* startUp(int width, int height) {
     glViewport(0, 0, width, height);
     glfwSwapInterval(1); // Enable VSync
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    gl_debug_setup();
 
     const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
     gl_width = mode->width;
