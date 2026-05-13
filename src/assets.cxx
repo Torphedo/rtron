@@ -23,6 +23,7 @@ gl_obj upload_texture(texture img, bool linearFilter) {
         return 0;
     }
 
+    // TODO: Upload all mip levels instead of having OpenGL generate them
     const GLsizei levels = log2(std::max(img.width, img.height)) + 1;
 
     if (img.compressed) {
@@ -48,7 +49,7 @@ gl_obj upload_texture(texture img, bool linearFilter) {
         if (block_compressed) {
             // Re-upload the texture
             glTextureStorage2D(texture_id, levels, format, img.width, img.height);
-            glCompressedTextureSubImage2D(texture_id, 1, 0, 0, img.width, img.height, format, size, img.data);
+            glCompressedTextureSubImage2D(texture_id, 0, 0, 0, img.width, img.height, format, size, img.data);
         } else {
             GLenum gl_size = 0;
             GLenum internalFormat = 0;
