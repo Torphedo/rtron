@@ -76,7 +76,7 @@ gl_obj upload_texture(texture img, bool linearFilter) {
             }
 
             glTextureStorage2D(texture_id, levels, internalFormat, img.width, img.height);
-            glTextureSubImage2D(texture_id, 1, 0, 0, img.width, img.height, glFormat, gl_size, img.data);
+            glTextureSubImage2D(texture_id, 0, 0, 0, img.width, img.height, glFormat, gl_size, img.data);
         }
     } else {
         // "Raw" uncompressed image
