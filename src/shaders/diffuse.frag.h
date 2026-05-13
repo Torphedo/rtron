@@ -1,5 +1,5 @@
 const char* diffuse_frag = R"(
-#version 330 core
+#version 420 core
 out vec4 fragment_rgba;
 
 in VS_OUT {
@@ -11,9 +11,10 @@ in VS_OUT {
 uniform vec3 cam_dir;
 uniform vec3 lightpos;
 uniform vec3 lightdir;
-uniform sampler2D albedo_texture;
-uniform sampler2D normal_texture;
-uniform sampler2D shadowmap;
+
+layout(binding = 0) uniform sampler2D albedo_texture;
+layout(binding = 1) uniform sampler2D normal_texture;
+layout(binding = 2) uniform sampler2D shadowmap;
 
 vec3 calc_phong_coeff(vec3 k, vec3 surfNormal, float exponent) {
     float kAmbient = k.x;
@@ -64,8 +65,8 @@ float calcShadow(vec4 lightspace_pos, vec3 normal) {
     for (int x = -1; x <= 1; x++) {
         for (int y = -1; y <= 1; y++) {
             vec2 offset = vec2(x, y) * step;
-            float sample = texture(shadowmap, projCoords.xy + offset).r;
-            res += (currentDepth > sample) ? 1.0 : 0.0;
+            float depth = texture(shadowmap, projCoords.xy + offset).r;
+            res += (currentDepth > depth) ? 1.0 : 0.0;
         }
     }
     res /= 9.0;

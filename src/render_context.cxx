@@ -161,12 +161,7 @@ void render_context::update(GLFWwindow* window) noexcept {
 }
 
 void render_context::bind() noexcept {
-    // Bind shader & upload camera transform
     glUseProgram(active_shader);
-
-    glUniform1i(uniform_sampler_albedo, 0);
-    glUniform1i(uniform_sampler_normal, 1);
-    glUniform1i(uniform_sampler_shadowmap, 2);
 }
 
 void render_context::unbind() noexcept {

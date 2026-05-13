@@ -1,7 +1,7 @@
 const char* depth_only_frag = R"(
-#version 330 core
+#version 420 core
 out vec4 fragment_rgba;
-uniform sampler2D albedo_texture;
+layout(binding = 0) uniform sampler2D albedo_texture;
 
 in VS_OUT {
     vec2 texcoord;
