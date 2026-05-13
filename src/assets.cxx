@@ -13,10 +13,17 @@
 #include "util/cgltf_physfs.h"
 #include "util/util.hxx"
 #include "util/scope_timer.hxx"
+#include "util/glUtil.h"
 
-void upload_texture(texture img, gl_obj texture_id, bool linearFilter) {
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, texture_id);
+gl_obj upload_texture(texture img, bool linearFilter) {
+    gl_obj texture_id = 0;
+    glCreateTextures(GL_TEXTURE_2D, 1, &texture_id);
+    if (texture_id == 0) {
+        LOG_MSG(error, "Failed to create texture object!\n");
+        return 0;
+    }
+
+    const GLsizei levels = log2(std::max(img.width, img.height)) + 1;
 
     if (img.compressed) {
         GLenum format = 0;
@@ -40,7 +47,8 @@ void upload_texture(texture img, gl_obj texture_id, bool linearFilter) {
 
         if (block_compressed) {
             // Re-upload the texture
-            glCompressedTexImage2D(GL_TEXTURE_2D, 0, format, img.width, img.height, 0, size, img.data);
+            glTextureStorage2D(texture_id, levels, format, img.width, img.height);
+            glCompressedTextureSubImage2D(texture_id, 1, 0, 0, img.width, img.height, format, size, img.data);
         } else {
             GLenum gl_size = 0;
             GLenum internalFormat = 0;
@@ -63,15 +71,18 @@ void upload_texture(texture img, gl_obj texture_id, bool linearFilter) {
                 default:
                     LOG_MSG(error, "Unknown bobtail compressed format code: %d\n", img.fmt);
                     // Exit! Otherwise the internal format will be 0 and crash.
-                    return;
+                    glDeleteTextures(1, &texture_id);
+                    return 0;
             }
 
-            glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, img.width, img.height, 0, glFormat, gl_size, img.data);
+            glTextureStorage2D(texture_id, levels, internalFormat, img.width, img.height);
+            glTextureSubImage2D(texture_id, 1, 0, 0, img.width, img.height, glFormat, gl_size, img.data);
         }
     } else {
         // "Raw" uncompressed image
         GLenum gl_size = GL_UNSIGNED_BYTE;
-        GLint gl_format;
+        GLint gl_format = gl_channelsToMask(img.channels);
+        GLint sized_format = gl_sizedFormat(img.unit_size, gl_format);
 
         switch (img.unit_size) {
             case 1:
@@ -88,41 +99,22 @@ void upload_texture(texture img, gl_obj texture_id, bool linearFilter) {
                 break;
         }
 
-        switch (img.channels) {
-            case 1:
-                gl_format = GL_RED;
-                break;
-            case 2:
-                gl_format = GL_RG;
-                break;
-            case 3:
-                gl_format = GL_RGB;
-                break;
-            case 4:
-                gl_format = GL_RGBA;
-                break;
-            default:
-                LOG_MSG(error, "Unsupported channel count (%d)\n", img.channels);
-                break;
-        }
-
-        GLint internalFormat = gl_format;
-        glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, img.width, img.height, 0, gl_format, gl_size, img.data);
+        glTextureStorage2D(texture_id, levels, sized_format, img.width, img.height);
+        glTextureSubImage2D(texture_id, 0, 0, 0, img.width, img.height, gl_format, gl_size, img.data);
     }
 
     int minFilter = linearFilter ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST;
     int magFilter = linearFilter ? GL_LINEAR : GL_NEAREST;
     // Wrapping & filtering settings
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minFilter);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, magFilter);
-    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY, 16.0f);
+    glTextureParameteri(texture_id, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
+    glTextureParameteri(texture_id, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
+    glTextureParameteri(texture_id, GL_TEXTURE_MIN_FILTER, minFilter);
+    glTextureParameteri(texture_id, GL_TEXTURE_MAG_FILTER, magFilter);
+    glTextureParameterf(texture_id, GL_TEXTURE_MAX_ANISOTROPY, 16.0f);
 
-    glGenerateMipmap(GL_TEXTURE_2D);
+    glGenerateTextureMipmap(texture_id);
 
-    // Reset state
-    glBindTexture(GL_TEXTURE_2D, 0);
+    return texture_id;
 }
 
 /// Load a texture supported by stb_image.h
@@ -130,12 +122,6 @@ void upload_texture(texture img, gl_obj texture_id, bool linearFilter) {
 /// @param size The size of the image data
 /// @return The OpenGL texture ID, or 0 on failure
 gl_obj load_texture_stbi(const void* data, u32 size, bool linearFilter) {
-    gl_obj out = 0;
-    glGenTextures(1, &out);
-    if (out == 0) {
-        return 0;
-    }
-
     texture tex = {};
     int x, y, channels;
     {
@@ -144,7 +130,6 @@ gl_obj load_texture_stbi(const void* data, u32 size, bool linearFilter) {
     }
     if (!tex.data) {
         LOG_MSG(error, "Failed to decode texture!\n");
-        glDeleteTextures(1, &out);
         return 0;
     }
 
@@ -154,7 +139,7 @@ gl_obj load_texture_stbi(const void* data, u32 size, bool linearFilter) {
     tex.channels = channels;
 
     // Upload to GPU & free CPU buffer
-    upload_texture(tex, out, linearFilter);
+    gl_obj out = upload_texture(tex, linearFilter);
     free(tex.data);
     return out;
 }
@@ -169,21 +154,13 @@ gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint, bo
     }
     else if (hint_dds) {
         texture tex = image_load_memory(data, size, linearFilter);
-        glGenTextures(1, &out);
-        if (out == 0) {
-            return 0;
-        }
-        upload_texture(tex, out, linearFilter);
+        out = upload_texture(tex, linearFilter);
     } else {
         LOG_MSG(warning, "No MIME type found...\n");
         assert(false);
     }
 
-    if (out != 0) {
-        return out;
-    }
-
-    return 0;
+    return out;
 }
 
 gl_obj load_texture_file(const char* path, const char* mime_hint, bool linearFilter) {

@@ -64,6 +64,7 @@ add_executable(rtron
     src/util/framebuffer.cxx
     src/util/wavefront.cxx
     src/util/cgltf_physfs.c
+    src/util/glUtil.c
 
     src/action/action.cxx
     src/action/input.cxx

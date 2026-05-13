@@ -82,8 +82,7 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         return;
     }
 
-    glActiveTexture(GL_TEXTURE2);
-    glBindTexture(GL_TEXTURE_2D, ctx.shadowmap_depth.depth_tex);
+    glBindTextureUnit(2, ctx.shadowmap_depth.depth_tex);
     glUniformMatrix4fv(ctx.uniform_skin_xforms, instance.skin_pose.size(), GL_FALSE, (float*)instance.skin_pose.data());
 
     for (const primitive& prim : primitives) {
@@ -98,11 +97,8 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
 
         glUniformMatrix4fv(ctx.uniform_model, 1, GL_FALSE, (float*)&modelT);
 
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, ctx.textures[prim.color_texture]);
-
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, ctx.textures[prim.normal_texture]);
+        glBindTextureUnit(0, ctx.textures[prim.color_texture]);
+        glBindTextureUnit(1, ctx.textures[prim.normal_texture]);
 
         // Draw normally
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, prim.idxbuf);
@@ -125,7 +121,9 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         }
     }
 
-    glBindTexture(GL_TEXTURE_2D, 0);
+    glBindTextureUnit(0, 0);
+    glBindTextureUnit(1, 0);
+    glBindTextureUnit(2, 0);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
 }
