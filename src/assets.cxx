@@ -330,16 +330,29 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
     const size_t vertex_count = prim.attributes[0].data->count;
     const u32 buffer_size = u32(vertex_size * vertex_count);
 
-    u8* buffer = (u8*)calloc(1, buffer_size + vertex_size);
-    if (!buffer) {
-        LOG_MSG(error, "Failed to allocate %d bytes for vertex buffer.\n", buffer_size);
-        return false;
+    // Copy indices
+    const u16* src_idxbuf = nullptr;
+    u32 num_indices = 0;
+    if (prim.indices) {
+        const cgltf_accessor* acc = prim.indices;
+        const cgltf_buffer_view* view = acc->buffer_view;
+        src_idxbuf = (u16*)((u8*)view->buffer->data + view->offset + acc->offset);
+
+        num_indices = u32(acc->count);
     }
+
 
     // Fill attribute descriptors
     rtron::primitive vb = {};
     load_attributes_cgltf(prim, vb.attributes, ARRAY_SIZE(vb.attributes));
     vb.vertex_size = vertex_size;
+    vb.setup(buffer_size, src_idxbuf, num_indices);
+
+    u8* buffer = (u8*)vb.mapVertbuf();
+    if (!buffer) {
+        LOG_MSG(error, "Failed to map/allocate %d bytes for vertex buffer.\n", buffer_size);
+        return false;
+    }
 
     // Read each component into our buffer 1 at a time for each vertex
     for (size_t vertIdx = 0; vertIdx < vertex_count; vertIdx++) {
@@ -364,17 +377,7 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
             }
         }
     }
-
-    // Copy indices
-    const u16* src_idxbuf = nullptr;
-    u32 num_indices = 0;
-    if (prim.indices) {
-        const cgltf_accessor* acc = prim.indices;
-        const cgltf_buffer_view* view = acc->buffer_view;
-        src_idxbuf = (u16*)((u8*)view->buffer->data + view->offset + acc->offset);
-
-        num_indices = u32(acc->count);
-    }
+    vb.unmapVertbuf();
 
     if (mat->has_pbr_metallic_roughness) {
         const auto& base_pbr = mat->pbr_metallic_roughness;
@@ -393,7 +396,6 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
     }
 
     // Store in output
-    vb.setup(buffer, buffer_size, src_idxbuf, num_indices);
     out_mesh.primitives.push_back(vb);
     return true;
 }

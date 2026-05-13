@@ -11,9 +11,7 @@ static const u16 gl_type_table[DATA_TYPE_COUNT] = {
 };
 
 void rtron::apply_attributes(gl_obj vao, gl_obj vbo, u32 vertex_size, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]) {
-    glBindVertexArray(vao);
-    glBindBuffer(GL_ARRAY_BUFFER, vbo);
-
+    glVertexArrayVertexBuffer(vao, 0, vbo, 0, vertex_size);
     for (u32 i = 0; i < ATTRIBUTE_ENUM_MAX; i++) {
         const vertex_attribute attr = attributes[i];
         if (!attr.exists) {
@@ -23,46 +21,41 @@ void rtron::apply_attributes(gl_obj vao, gl_obj vbo, u32 vertex_size, vertex_att
         const u16 gl_type = gl_type_table[attr.type];
 
         // Update vertex format w/ OpenGL
-        glEnableVertexAttribArray(i);
-        glVertexAttribPointer(i, attr.components, gl_type, attr.normalized, vertex_size, (void*)(u64)attr.offset);
+        glEnableVertexArrayAttrib(vao, i);
+        glVertexArrayAttribFormat(vao, i, attr.components, gl_type, attr.normalized, attr.offset);
+        glVertexArrayAttribBinding(vao, i, 0);
     }
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
-
 }
 
 gl_obj rtron::upload_index_buffer(const void* indices, u32 num_indices) {
     gl_obj obj = 0;
-    glGenBuffers(1, &obj);
+    glCreateBuffers(1, &obj);
     if (obj == 0) {
         return 0; // Failed to create for some reason
     }
 
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, obj);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, num_indices * sizeof(u16), indices, GL_DYNAMIC_DRAW);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
-
+    glNamedBufferStorage(obj, num_indices * sizeof(u16), indices, GL_DYNAMIC_STORAGE_BIT);
     return obj;
 }
 
-bool rtron::primitive::setup(const void* vertices, u32 vertbuf_size, const u16* indices, u32 num_indices) noexcept {
+bool rtron::primitive::setup(u32 vertbuf_size, const u16* indices, u32 num_indices) noexcept {
     if (initialized) {
         return true; // Don't setup twice and leak OpenGL objects
     }
+    this->vertbuf_size = vertbuf_size;
 
-    glGenVertexArrays(1, &vao);
+    glCreateVertexArrays(1, &vao);
     if (vao == 0) {
         return false;
     }
 
-    glGenBuffers(1, &vbo);
+    glCreateBuffers(1, &vbo);
     if (vbo == 0) {
         return false;
     }
 
-    glBindBuffer(GL_ARRAY_BUFFER, vbo);
-    glBufferData(GL_ARRAY_BUFFER, vertbuf_size, vertices, GL_STATIC_DRAW);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    const GLbitfield mappingFlags = GL_MAP_COHERENT_BIT | GL_MAP_WRITE_BIT | GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT;
+    glNamedBufferStorage(vbo, vertbuf_size, nullptr, GL_DYNAMIC_STORAGE_BIT | mappingFlags);
     rtron::apply_attributes(vao, vbo, vertex_size, attributes);
     idxbuf = upload_index_buffer(indices, num_indices);
     this->num_indices = num_indices;
@@ -75,6 +68,15 @@ void rtron::primitive::destroy() noexcept {
     glDeleteVertexArrays(1, &vao);
     glDeleteBuffers(1, &vbo);
     glDeleteBuffers(1, &idxbuf);
+}
+
+void* rtron::primitive::mapVertbuf() const noexcept {
+    const GLbitfield mappingFlags = GL_MAP_COHERENT_BIT | GL_MAP_WRITE_BIT | GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT;
+    return glMapNamedBufferRange(vbo, 0, vertbuf_size, mappingFlags);
+}
+
+void rtron::primitive::unmapVertbuf() const noexcept {
+    glUnmapNamedBuffer(vbo);
 }
 
 void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instance, glm::mat4 portal_xform) const noexcept {
