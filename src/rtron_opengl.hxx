@@ -16,10 +16,9 @@ namespace rtron {
     /// @return The OpenGL GL_ELEMENT_ARRAY_BUFFER object
     gl_obj upload_index_buffer(const void* indices, u32 num_indices);
 
-    /// Set the vertex format of a VBO and attach it to a VAO
-    /// @param vertex_size The size of each vertex
+    /// Set the vertex format of a VAO
     /// @param attributes The vertex attribute descriptions
-    void apply_attributes(gl_obj vao, gl_obj vbo, u32 vertex_size, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]);
+    void apply_attributes(gl_obj vao, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]);
 
     // A static mesh, analagous to a GLTF primitive.
     struct primitive {

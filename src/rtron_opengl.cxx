@@ -10,8 +10,7 @@ static const u16 gl_type_table[DATA_TYPE_COUNT] = {
     GL_FLOAT, GL_DOUBLE,
 };
 
-void rtron::apply_attributes(gl_obj vao, gl_obj vbo, u32 vertex_size, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]) {
-    glVertexArrayVertexBuffer(vao, 0, vbo, 0, vertex_size);
+void rtron::apply_attributes(gl_obj vao, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]) {
     for (u32 i = 0; i < ATTRIBUTE_ENUM_MAX; i++) {
         const vertex_attribute attr = attributes[i];
         if (!attr.exists) {
@@ -56,7 +55,7 @@ bool rtron::primitive::setup(u32 vertbuf_size, const u16* indices, u32 num_indic
 
     const GLbitfield mappingFlags = GL_MAP_COHERENT_BIT | GL_MAP_WRITE_BIT | GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT;
     glNamedBufferStorage(vbo, vertbuf_size, nullptr, GL_DYNAMIC_STORAGE_BIT | mappingFlags);
-    rtron::apply_attributes(vao, vbo, vertex_size, attributes);
+    rtron::apply_attributes(vao, attributes);
     idxbuf = upload_index_buffer(indices, num_indices);
     this->num_indices = num_indices;
 
@@ -93,6 +92,8 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         }
 
         glBindVertexArray(prim.vao);
+        glVertexArrayVertexBuffer(prim.vao, 0, prim.vbo, 0, prim.vertex_size);
+        glVertexArrayElementBuffer(prim.vao, prim.idxbuf);
 
         const glm::mat4 xform = instance.transform(prim.joint_idx);
         glm::mat4 modelT = portal_xform * xform;
@@ -103,7 +104,6 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         glBindTextureUnit(1, ctx.textures[prim.normal_texture]);
 
         // Draw normally
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, prim.idxbuf);
         glDrawElements(index_mode, prim.num_indices, GL_UNSIGNED_SHORT, 0);
 
         if (prim.outline) {
