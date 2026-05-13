@@ -29,6 +29,7 @@ struct render_context {
     // Other available shaders
     gl_obj outline_shader = 0;
     gl_obj diffuse_shader = 0;
+    gl_obj depth_only_shader = 0;
     gl_obj uv_shader = 0;
 
     // Primitive rendering shaders

@@ -1,0 +1,18 @@
+const char* depth_only_frag = R"(
+#version 330 core
+out vec4 fragment_rgba;
+uniform sampler2D albedo_texture;
+
+in VS_OUT {
+    vec2 texcoord;
+}fs_in;
+void main() {
+    vec4 color = texture(albedo_texture, fs_in.texcoord);
+    // TODO: Do alpha blending here.
+    if (color.a < 0.1) {
+        discard;
+    }
+
+    fragment_rgba = vec4(vec3(0), 1.0);
+}
+)";

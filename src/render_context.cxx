@@ -21,8 +21,19 @@
 #include "shaders/plane.vert.h"
 #include "shaders/solid.frag.h"
 #include "util/math.hxx"
+#include "shaders/depth_only.frag.h"
+#include "shaders/depth_only.vert.h"
 
 using namespace action;
+
+bool shader_compile_link(gl_obj& shader, const char* vsource, const char* fsource, const char* name) {
+    shader = program_compile_src(vsource, fsource);
+    if (!shader_link_check(shader)) {
+        LOG_MSG(error, "Failed to compile %s shader!\n", name);
+        return false;
+    }
+    return true;
+}
 
 render_context::render_context(u32 width, u32 height) noexcept {
     window = startUp(width, height);
@@ -35,32 +46,24 @@ render_context::render_context(u32 width, u32 height) noexcept {
     shadowmap_depth.setup(shadow_size, shadow_size, false);
 
     glEnable(GL_BLEND);
-    diffuse_shader = program_compile_src(generic_vert, diffuse_frag);
-    if (!shader_link_check(diffuse_shader)) {
-        LOG_MSG(error, "Failed to compile diffuse shader!\n");
+    if (!shader_compile_link(diffuse_shader, generic_vert, diffuse_frag, "diffuse")) {
         return;
     }
-    uv_shader = program_compile_src(generic_vert, show_uv_frag);
-    if (!shader_link_check(uv_shader)) {
-        LOG_MSG(error, "Failed to compile UV shader!\n");
+    if (!shader_compile_link(depth_only_shader, depth_only_vert, depth_only_frag, "depth only")) {
         return;
     }
-    outline_shader = program_compile_src(outline_vert, outline_frag);
-    if (!shader_link_check(outline_shader)) {
-        LOG_MSG(error, "Failed to compile outline shader!\n");
+    if (!shader_compile_link(uv_shader, generic_vert, show_uv_frag, "UV")) {
+        return;
+    }
+    if (!shader_compile_link(outline_shader, outline_vert, outline_frag, "outline")) {
         return;
     }
 
     glGenVertexArrays(1, &primitive_vao);
-    cube_shader = program_compile_src(box_vert, solid_frag);
-    if (!shader_link_check(cube_shader)) {
-        LOG_MSG(error, "Failed to compile solid box shader\n");
+    if (!shader_compile_link(cube_shader, box_vert, solid_frag, "solid box")) {
         return;
     }
-
-    plane_shader = program_compile_src(plane_vert, solid_frag);
-    if (!shader_link_check(plane_shader)) {
-        LOG_MSG(error, "Failed to compile solid plane shader\n");
+    if (!shader_compile_link(plane_shader, plane_vert, solid_frag, "solid plane")) {
         return;
     }
 
@@ -198,7 +201,6 @@ void render_context::set_shader(gl_obj shader, bool force) noexcept {
     uniform_sampler_albedo = glGetUniformLocation(active_shader, "albedo_texture");
     uniform_sampler_normal = glGetUniformLocation(active_shader, "normal_texture");
     uniform_sampler_shadowmap = glGetUniformLocation(active_shader, "shadowmap");
-    bind();
 }
 void render_context::invoke_primitive_shader(gl_obj shader, u32 index_mode, glm::vec3 color, glm::mat4 model, u32 index_count) {
     ScopedShader temp(*this, shader);
