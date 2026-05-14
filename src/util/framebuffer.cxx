@@ -14,8 +14,8 @@ void framebuffer::bind() const noexcept {
 void framebuffer::unbind() const noexcept {
     if (initialized) {
         const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
-        glViewport(0, 0, mode->width, mode->height);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glViewport(0, 0, mode->width, mode->height);
     }
 }
 

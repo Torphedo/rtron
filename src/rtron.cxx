@@ -82,48 +82,9 @@ void rtron::main::render_scene(glm::mat4 portal_xform, glm::mat4 lightxform) {
 }
 
 void rtron::main::render_scene_prepassed(glm::mat4 portal_xform) {
-    ctx.set_shader(ctx.depth_only_shader);
-    // Depth pre-pass
-    glColorMask(0, 0, 0, 0);
-    glDrawBuffer(GL_NONE); // Disable color output
-    glReadBuffer(GL_NONE);
-    render_scene(portal_xform);
-
-    // Render shadow map
-    brush_light light;
-    if (!map.lights.empty()) {
-        light = map.lights[0];
-    }
-    light.normal = glm::vec3(0.70710, 0.70710, 0.70710);
-    light.pos = glm::vec3(10, 70, 0);
-
-    // Shadow mapping pass
-    ctx.shadowmap_depth.clearDepth(1.0);
-    camera old_cam = ctx.cam;
-    ctx.cam.set_mode(CAMERA_ORBIT);
-    ctx.cam.lookat(light.pos);
-    ctx.cam.orthographic = true;
-    ctx.cam.far = 100.0f;
-    glm::mat4 light_xform = ctx.cam.proj_view();
-    ctx.shadowmap_depth.bind();
-        render_scene(portal_xform);
-        ctx.cam = old_cam;
-    ctx.shadowmap_depth.unbind();
-
     scope_timer finalTimer("renderFinalPass");
-    glDrawBuffer(GL_BACK); // Enable color output for final render
-    glReadBuffer(GL_BACK);
-
-    // Final render, now with 0 overdraw
-    glColorMask(1, 1, 1, 1);
-    glDepthMask(0);
-    glDepthFunc(GL_LEQUAL);
     ctx.set_shader(ctx.diffuse_shader);
-    render_scene(portal_xform, light_xform);
-
-    // Reset state
-    glDepthMask(1);
-    glDepthFunc(GL_LESS);
+    render_scene(portal_xform);
 }
 
 void rtron::main::render() {
@@ -132,14 +93,14 @@ void rtron::main::render() {
     static const u8 MASK_ENTRANCE = 0xFF;
     static const u8 MASK_EXIT = 0x7F;
 
-    // Draw the scene normally
-    {
-        scope_timer timer("renderWorldFirstPass");
-        glDisable(GL_STENCIL_TEST);
-        render_scene_prepassed();
-    }
+    // Depth pre-pass
+    ctx.set_shader(ctx.depth_only_shader);
+    glColorMask(0, 0, 0, 0);
+    glDrawBuffer(GL_NONE); // Disable color output
+    glReadBuffer(GL_NONE);
+    render_scene();
 
-    // Fill *only* the stencil buffer where the portal planes are
+    // Add portal quads to the depth & stencil buffer
     {
         scope_timer timer("renderPortalStencilingPass");
         glEnable(GL_STENCIL_TEST);
@@ -158,11 +119,53 @@ void rtron::main::render() {
             ctx.draw_plane(target.pos, portal.extent, target.normal, color);
         }
         portal_stop_stenciling();
+        glDisable(GL_STENCIL_TEST);
     }
+
+    // Render shadow map
+    brush_light light;
+    if (!map.lights.empty()) {
+        light = map.lights[0];
+    }
+    light.normal = glm::vec3(0.70710, 0.70710, 0.70710);
+    light.pos = glm::vec3(10, 70, 0);
+
+    // Shadow mapping pass
+    ctx.shadowmap_depth.clearDepth(1.0);
+    camera old_cam = ctx.cam;
+    ctx.cam.set_mode(CAMERA_ORBIT);
+    ctx.cam.lookat(light.pos);
+    ctx.cam.orthographic = true;
+    ctx.cam.far = 100.0f;
+    glm::mat4 light_xform = ctx.cam.proj_view();
+    ctx.shadowmap_depth.bind();
+    render_scene();
+    ctx.cam = old_cam;
+    ctx.shadowmap_depth.unbind();
+
+    // Draw the scene normally
+    {
+        glDisable(GL_STENCIL_TEST);
+        glDrawBuffer(GL_BACK); // Enable color output for final render
+        glReadBuffer(GL_BACK);
+
+        // Final render, now with 0 overdraw
+        glColorMask(1, 1, 1, 1);
+        glDepthMask(0);
+        glDepthFunc(GL_LEQUAL);
+        ctx.set_shader(ctx.diffuse_shader);
+        render_scene(glm::identity<glm::mat4>(), light_xform);
+        // scope_timer timer("renderWorldFirstPass");
+        // render_scene_prepassed();
+        glDepthMask(1);
+    }
+
 
     // Draw portal contents
     scope_timer timer("renderWorldPortalPass");
+    glEnable(GL_STENCIL_TEST);
     glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+    ctx.set_shader(ctx.diffuse_shader);
     for (const portaldef& portal : map.portals) {
         // Fill the stencil buffer where the portal plane is
         const portal_endpoint& source = portal.source;
@@ -172,10 +175,11 @@ void rtron::main::render() {
         glClear(GL_DEPTH_BUFFER_BIT);
         glStencilFunc(GL_EQUAL, MASK_ENTRANCE, 0xFF);
         glm::mat4 portal_xform = calc_portal_xform(source, target);
-        render_scene_prepassed(portal_xform);
+        render_scene(portal_xform);
 
         glStencilFunc(GL_EQUAL, MASK_EXIT, 0xFF);
         portal_xform = calc_portal_xform(target, source);
-        render_scene_prepassed(portal_xform);
+        render_scene(portal_xform);
     }
+    glDisable(GL_STENCIL_TEST);
 }

@@ -52,7 +52,7 @@ bool rtron::primitive::setup(const void* vertices, u32 vertbuf_size, const u16* 
         return false;
     }
 
-    glNamedBufferStorage(vbo, vertbuf_size, vertices, GL_DYNAMIC_STORAGE_BIT);
+    glNamedBufferStorage(vbo, vertbuf_size, vertices, 0);
     rtron::apply_attributes(vao, attributes);
     idxbuf = upload_index_buffer(indices, num_indices);
     this->num_indices = num_indices;
