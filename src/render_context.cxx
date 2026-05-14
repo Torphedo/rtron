@@ -37,7 +37,7 @@ bool shader_compile_link(gl_obj& shader, const char* vsource, const char* fsourc
 }
 
 render_context::render_context(u32 width, u32 height) noexcept {
-    window = startUp(width, height, false);
+    window = startUp(width, height, true);
     if (!window) {
         LOG_MSG(error, "Failed to set up %dx%d GLFW window!\n", width, height);
         return;

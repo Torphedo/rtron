@@ -89,8 +89,14 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
 
         glUniformMatrix4fv(ctx.uniform_model, 1, GL_FALSE, (float*)&modelT);
 
-        glBindTextureUnit(0, ctx.textures[prim.color_texture]);
-        glBindTextureUnit(1, ctx.textures[prim.normal_texture]);
+        gl_obj colorTex = ctx.textures[prim.color_texture];
+        gl_obj normalTex = ctx.textures[prim.normal_texture];
+        if (colorTex) {
+            glBindTextureUnit(0, colorTex);
+        }
+        if (normalTex) {
+            glBindTextureUnit(1, normalTex);
+        }
 
         // Draw normally
         glDrawElements(index_mode, prim.num_indices, GL_UNSIGNED_SHORT, 0);
@@ -112,9 +118,6 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         }
     }
 
-    glBindTextureUnit(0, 0);
-    glBindTextureUnit(1, 0);
-    glBindTextureUnit(2, 0);
     glBindVertexArray(0);
 }
 
