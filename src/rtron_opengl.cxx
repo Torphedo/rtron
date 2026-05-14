@@ -126,7 +126,6 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
     glBindTextureUnit(0, 0);
     glBindTextureUnit(1, 0);
     glBindTextureUnit(2, 0);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
 }
 

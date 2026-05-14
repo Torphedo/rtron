@@ -92,6 +92,14 @@ void framebuffer::destroy() noexcept {
     glDeleteTextures(1, &depth_tex);
 }
 
+void framebuffer::clearColor(glm::vec3 color) const noexcept {
+    glClearNamedFramebufferfv(fbo, GL_COLOR, 0, &color.r);
+}
+
+void framebuffer::clearDepth(float value) const noexcept {
+    glClearNamedFramebufferfv(fbo, GL_DEPTH, 0, &value);
+}
+
 void framebuffer::set_wireframe(bool state) const noexcept {
     const int setting = state ? GL_LINE : GL_FILL;
     glPolygonMode(GL_FRONT_AND_BACK, setting);

@@ -9,6 +9,7 @@
 #include "action/input.hxx"
 
 #include "util/scope_timer.hxx"
+#include "util/math.hxx"
 #include "render_context.hxx"
 #include "window_bootstrap.hxx"
 
@@ -21,7 +22,6 @@
 #include "shaders/box.vert.h"
 #include "shaders/plane.vert.h"
 #include "shaders/solid.frag.h"
-#include "util/math.hxx"
 #include "shaders/depth_only.frag.h"
 #include "shaders/depth_only.vert.h"
 
@@ -61,7 +61,7 @@ render_context::render_context(u32 width, u32 height) noexcept {
         return;
     }
 
-    glGenVertexArrays(1, &primitive_vao);
+    glCreateVertexArrays(1, &primitive_vao);
     if (!shader_compile_link(cube_shader, box_vert, solid_frag, "solid box")) {
         return;
     }
