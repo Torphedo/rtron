@@ -155,7 +155,9 @@ glm::mat4 camera::proj_view() const noexcept {
 }
 
 void camera::lookat(glm::vec3 target) noexcept {
-    const glm::vec3 dir = glm::normalize(target - pos);
+    const glm::vec3 diff = target - pos;
+    radius = glm::length(diff);
+    const glm::vec3 dir = glm::normalize(diff);
     const glm::vec3 source = glm::vec3(1, 0, 0);
     const float rotation_mag = acos(glm::dot(source, dir));
     glm::vec3 rotation_axis = glm::cross(source, dir);

@@ -98,14 +98,15 @@ void rtron::main::render_scene_prepassed(glm::mat4 portal_xform) {
     light.normal = glm::vec3(0.70710, 0.70710, 0.70710);
     light.pos = glm::vec3(10, 70, 0);
 
+    // Shadow mapping pass
+    ctx.shadowmap_depth.clearDepth(1.0);
+    camera old_cam = ctx.cam;
+    ctx.cam.set_mode(CAMERA_ORBIT);
+    ctx.cam.lookat(light.pos);
+    ctx.cam.orthographic = true;
+    ctx.cam.far = 100.0f;
+    glm::mat4 light_xform = ctx.cam.proj_view();
     ctx.shadowmap_depth.bind();
-        glClear(GL_DEPTH_BUFFER_BIT);
-        camera old_cam = ctx.cam;
-        ctx.cam.set_mode(CAMERA_ORBIT);
-        ctx.cam.lookat(light.pos);
-        ctx.cam.orthographic = true;
-        ctx.cam.far = 100.0f;
-        glm::mat4 light_xform = ctx.cam.proj_view();
         render_scene(portal_xform);
         ctx.cam = old_cam;
     ctx.shadowmap_depth.unbind();
