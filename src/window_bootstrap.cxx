@@ -16,7 +16,7 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
     glViewport(0, 0, width, height);
 }
 
-GLFWwindow* startUp(int width, int height) {
+GLFWwindow* startUp(int width, int height, bool debug) {
     if(!glfwInit()) {
         printf("Failed to initialize GLFW3\n");
         return NULL;
@@ -25,7 +25,7 @@ GLFWwindow* startUp(int width, int height) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, true);
+    glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, debug);
 
     // Create a window
     GLFWwindow* window = glfwCreateWindow(width, height, "RenderTron 9000", NULL, NULL);
@@ -39,10 +39,11 @@ GLFWwindow* startUp(int width, int height) {
     // Load OpenGL context
     glfwMakeContextCurrent(window);
     gladLoadGLLoader((GLADloadproc) glfwGetProcAddress);
-    glViewport(0, 0, width, height);
     glfwSwapInterval(1); // Enable VSync
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-    gl_debug_setup();
+    if (debug) {
+        gl_debug_setup();
+    }
 
     const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
     gl_width = mode->width;

@@ -8,6 +8,7 @@ extern int gl_height;
 
 /**
  * Starts GLFW & OpenGL, creates a new window
+ * @param debug Whether to create a debug context with error reporting
  * @return Window pointer
  */
-GLFWwindow* startUp(int width, int height);
+GLFWwindow* startUp(int width, int height, bool debug);
