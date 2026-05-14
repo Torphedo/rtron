@@ -31,7 +31,6 @@ namespace rtron {
         u16 vertex_size = 0;
         u32 num_indices = 0;
         u16 joint_idx = 0;
-        u32 vertbuf_size = 0;
 
         bool active = true; // Whether to render this mesh
         bool outline = false;
@@ -42,16 +41,12 @@ namespace rtron {
         ///
         /// Before calling this, fill out the vertex attributes and vertex size.
         /// Check the [initialized] field to see if it failed.
-        /// @param vertbuf_size The size in bytes of each vertex
-        /// @param indices The index buffer
+        /// @param vertices
+        /// @param vertbuf_size
+        /// @param indices
+        /// @param num_indices
         /// @return
-        bool setup(u32 vertbuf_size, const u16* indices, u32 num_indices) noexcept;
-
-        /// @brief Map the GPU vertex buffer into CPU-visible memory
-        void* mapVertbuf() const noexcept;
-
-        /// @brief Unmap the region mapped by @ref mapVertbuf()
-        void unmapVertbuf() const noexcept;
+        bool setup(const void* vertices, u32 vertbuf_size, const u16* indices, u32 num_indices) noexcept;
 
         /// @brief Destroy all OpenGL resources
         void destroy() noexcept;

@@ -10,7 +10,8 @@ static const u16 gl_type_table[DATA_TYPE_COUNT] = {
     GL_FLOAT, GL_DOUBLE,
 };
 
-void rtron::apply_attributes(gl_obj vao, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]) {
+void rtron::apply_attributes(gl_obj vao, gl_obj vbo, u32 vertex_size, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]) {
+    glVertexArrayVertexBuffer(vao, 0, vbo, 0, vertex_size);
     for (u32 i = 0; i < ATTRIBUTE_ENUM_MAX; i++) {
         const vertex_attribute attr = attributes[i];
         if (!attr.exists) {
@@ -37,7 +38,7 @@ gl_obj rtron::upload_index_buffer(const void* indices, u32 num_indices) {
     return obj;
 }
 
-bool rtron::primitive::setup(u32 vertbuf_size, const u16* indices, u32 num_indices) noexcept {
+bool rtron::primitive::setup(const void* vertices, u32 vertbuf_size, const u16* indices, u32 num_indices) noexcept {
     if (initialized) {
         return true; // Don't setup twice and leak OpenGL objects
     }
@@ -53,8 +54,7 @@ bool rtron::primitive::setup(u32 vertbuf_size, const u16* indices, u32 num_indic
         return false;
     }
 
-    const GLbitfield mappingFlags = GL_MAP_COHERENT_BIT | GL_MAP_WRITE_BIT | GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT;
-    glNamedBufferStorage(vbo, vertbuf_size, nullptr, GL_DYNAMIC_STORAGE_BIT | mappingFlags);
+    glNamedBufferStorage(vbo, vertbuf_size, vertices, GL_DYNAMIC_STORAGE_BIT);
     rtron::apply_attributes(vao, attributes);
     idxbuf = upload_index_buffer(indices, num_indices);
     this->num_indices = num_indices;
@@ -67,15 +67,6 @@ void rtron::primitive::destroy() noexcept {
     glDeleteVertexArrays(1, &vao);
     glDeleteBuffers(1, &vbo);
     glDeleteBuffers(1, &idxbuf);
-}
-
-void* rtron::primitive::mapVertbuf() const noexcept {
-    const GLbitfield mappingFlags = GL_MAP_COHERENT_BIT | GL_MAP_WRITE_BIT | GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT;
-    return glMapNamedBufferRange(vbo, 0, vertbuf_size, mappingFlags);
-}
-
-void rtron::primitive::unmapVertbuf() const noexcept {
-    glUnmapNamedBuffer(vbo);
 }
 
 void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instance, glm::mat4 portal_xform) const noexcept {
