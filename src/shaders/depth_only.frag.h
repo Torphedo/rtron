@@ -1,5 +1,6 @@
 const char* depth_only_frag = R"(
-#version 420 core
+#version 330 core
+#extension GL_ARB_shading_language_420pack: require
 out vec4 fragment_rgba;
 layout(binding = 0) uniform sampler2D albedo_texture;
 

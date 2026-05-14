@@ -1,5 +1,6 @@
 const char* diffuse_frag = R"(
-#version 420 core
+#version 330 core
+#extension GL_ARB_shading_language_420pack: require
 out vec4 fragment_rgba;
 
 in VS_OUT {
