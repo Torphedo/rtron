@@ -10,8 +10,7 @@ static const u16 gl_type_table[DATA_TYPE_COUNT] = {
     GL_FLOAT, GL_DOUBLE,
 };
 
-void rtron::apply_attributes(gl_obj vao, gl_obj vbo, u32 vertex_size, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]) {
-    glVertexArrayVertexBuffer(vao, 0, vbo, 0, vertex_size);
+void rtron::apply_attributes(gl_obj vao, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]) {
     for (u32 i = 0; i < ATTRIBUTE_ENUM_MAX; i++) {
         const vertex_attribute attr = attributes[i];
         if (!attr.exists) {
@@ -42,7 +41,6 @@ bool rtron::primitive::setup(const void* vertices, u32 vertbuf_size, const u16* 
     if (initialized) {
         return true; // Don't setup twice and leak OpenGL objects
     }
-    this->vertbuf_size = vertbuf_size;
 
     glCreateVertexArrays(1, &vao);
     if (vao == 0) {
