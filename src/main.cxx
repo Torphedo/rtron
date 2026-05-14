@@ -36,6 +36,7 @@ int main(int argc, char** argv) {
     glfwSwapInterval(1);
 
     while (!glfwWindowShouldClose(state.ctx.window)) {
+        scope_timer swapTimer("frameTimeSwap");
         {
             scope_timer frameTimer("frameTimeNoSwap");
 

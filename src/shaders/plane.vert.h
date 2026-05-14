@@ -1,6 +1,8 @@
 const char* plane_vert = R"(
 #version 330 core
-uniform mat4 pvm;
+uniform mat4 projT;
+uniform mat4 viewT;
+uniform mat4 modelT;
 uniform vec3 cam_dir;
 out vec3 normal;
 
@@ -18,7 +20,7 @@ vec3 planeVertex(int i) {
 }
 
 void main() {
-    gl_Position = pvm * vec4(planeVertex(gl_VertexID), 1.0);
+    gl_Position = projT * viewT * modelT * vec4(planeVertex(gl_VertexID), 1.0);
     normal = cam_dir;
 }
 )";

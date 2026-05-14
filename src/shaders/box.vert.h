@@ -1,6 +1,8 @@
 const char *box_vert = R"(
 #version 330 core
-uniform mat4 pvm;
+uniform mat4 projT;
+uniform mat4 viewT;
+uniform mat4 modelT;
 
 struct Vertex {
     vec3 pos;
@@ -54,7 +56,7 @@ out mat3 TBN;
 out vec2 uv;
 void main() {
     Vertex v = cubeVert(gl_VertexID);
-    gl_Position = pvm * vec4(v.pos, 1.0);
+    gl_Position = projT * viewT * modelT * vec4(v.pos, 1.0);
 
     normal = v.normal;
     uv = v.uv;

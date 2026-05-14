@@ -82,7 +82,6 @@ void rtron::main::render_scene(glm::mat4 portal_xform, glm::mat4 lightxform) {
 }
 
 void rtron::main::render_scene_prepassed(glm::mat4 portal_xform) {
-    ctx.bind();
     ctx.set_shader(ctx.depth_only_shader);
     // Depth pre-pass
     glColorMask(0, 0, 0, 0);
@@ -125,7 +124,6 @@ void rtron::main::render_scene_prepassed(glm::mat4 portal_xform) {
     // Reset state
     glDepthMask(1);
     glDepthFunc(GL_LESS);
-    ctx.unbind();
 }
 
 void rtron::main::render() {

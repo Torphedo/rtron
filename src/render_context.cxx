@@ -198,6 +198,7 @@ void render_context::set_shader(gl_obj shader, bool force) noexcept {
     uniform_sampler_albedo = glGetUniformLocation(active_shader, "albedo_texture");
     uniform_sampler_normal = glGetUniformLocation(active_shader, "normal_texture");
     uniform_sampler_shadowmap = glGetUniformLocation(active_shader, "shadowmap");
+    upload_camera_state();
 }
 void render_context::invoke_primitive_shader(gl_obj shader, u32 index_mode, glm::vec3 color, glm::mat4 model, u32 index_count) {
     ScopedShader temp(*this, shader);
