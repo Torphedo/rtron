@@ -63,8 +63,8 @@ float calcShadow(vec4 lightspace_pos, vec3 normal, int idx) {
     projCoords.x /= numCascades;
     projCoords.x += (idx / numCascades);
 
-    // TODO: Add a proper bias based on light angle
-    float currentDepth = projCoords.z - 0.002;
+    float bias = max(0.02 * (1.0 - dot(normal, lightdir)), 0.002);
+    float currentDepth = projCoords.z - bias;
 
     float res = 0;
     const float step = 3.5 / 10000;
