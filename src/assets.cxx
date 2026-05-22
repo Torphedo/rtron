@@ -111,6 +111,29 @@ gl_obj upload_texture(texture img, bool linearFilter) {
 
     return texture_id;
 }
+int basisuFormatToGL(basist::transcoder_texture_format format) {
+    switch (format) {
+        case basist::transcoder_texture_format::cTFBC1_RGB: return GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
+        case basist::transcoder_texture_format::cTFBC3_RGBA: return GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
+        case basist::transcoder_texture_format::cTFBC4_R: return GL_COMPRESSED_RED_RGTC1;
+        case basist::transcoder_texture_format::cTFBC5_RG: return GL_COMPRESSED_RG_RGTC2;
+        case basist::transcoder_texture_format::cTFBC6H: return GL_COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT_ARB;
+        case basist::transcoder_texture_format::cTFBC7_RGBA: return GL_COMPRESSED_RGBA_BPTC_UNORM_ARB;
+        default: assert(false); return 0;
+    }
+}
+
+int basisuBlockSize(basist::transcoder_texture_format format) {
+    switch (format) {
+        case basist::transcoder_texture_format::cTFBC1_RGB: return 8;
+        case basist::transcoder_texture_format::cTFBC3_RGBA: return 16;
+        case basist::transcoder_texture_format::cTFBC4_R: return 8;
+        case basist::transcoder_texture_format::cTFBC5_RG: return 16;
+        case basist::transcoder_texture_format::cTFBC6H: return 16;
+        case basist::transcoder_texture_format::cTFBC7_RGBA: return 16;
+        default: assert(false); return 0;
+    }
+}
 
 /// Load a texture supported by stb_image.h
 /// @param data The image buffer
@@ -151,9 +174,10 @@ gl_obj load_texture_ktx2(const void* data, u32 size, bool linearFilter) {
     const u32 height = xcoder.get_height();
     const u32 width = xcoder.get_width();
     const u32 ktxLevels = xcoder.get_levels();
+    const auto format = basist::transcoder_texture_format::cTFBC3_RGBA;
 
     const GLsizei levels = log2(std::max(width, height)) + 1;
-    const u32 glFormat = GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
+    const u32 glFormat = basisuFormatToGL(format);
     gl_obj texture_id = 0;
     glCreateTextures(GL_TEXTURE_2D, 1, &texture_id);
     glTextureStorage2D(texture_id, levels, glFormat, width, height);
@@ -169,21 +193,20 @@ gl_obj load_texture_ktx2(const void* data, u32 size, bool linearFilter) {
     }
 
     // Since mipmaps decrease in size, we can just re-use the same transcoding buffer
-    void* targetBuf = malloc(width * height * 8);
+    void* targetBuf = malloc(width * height * basisuBlockSize(format));
     if (!targetBuf) {
         LOG_MSG(error, "Failed to allocate temporary transcoding buffer\n");
         glDeleteTextures(1, &texture_id);
         return 0;
     }
 
-    basist::transcoder_texture_format format = basist::transcoder_texture_format::cTFBC1_RGB;
     for (u32 i = 0; i < ktxLevels; i++) {
         basist::ktx2_image_level_info info;
         xcoder.get_image_level_info(info, i, 0, 0);
 
         const u32 mipHeight = height >> i;
         const u32 mipWidth = width >> i;
-        const u64 targetSize = info.m_total_blocks * 8;
+        const u64 targetSize = info.m_total_blocks * basisuBlockSize(format);
 
         xcoder.transcode_image_level(info.m_level_index, info.m_layer_index, info.m_face_index, targetBuf, info.m_total_blocks, format);
         glCompressedTextureSubImage2D(texture_id, i, 0, 0, mipWidth, mipHeight, glFormat, targetSize, targetBuf);
