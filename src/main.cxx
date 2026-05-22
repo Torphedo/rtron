@@ -42,7 +42,6 @@ int main(int argc, char** argv) {
     LOG_MSG(debug, "Spent %.2lfms transcoding KTX2 textures.\n", global_timers["transcode_ktx2"] * 1000);
     LOG_MSG(debug, "Spent %.2lfms uploading DDS textures.\n", global_timers["load_dds"] * 1000);
     LOG_MSG(debug, "Spent %.2lfms generating mipmaps for KTX2 textures.\n", global_timers["mipmap_ktx2"] * 1000);
-    LOG_MSG(debug, "Spent %.2lfms loading global tables for KTX2 transcoding.\n", global_timers["ktx2_load_tables"] * 1000);
 
     glfwSwapInterval(1);
 

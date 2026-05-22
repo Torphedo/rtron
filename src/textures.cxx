@@ -11,6 +11,50 @@
 #include "util/glUtil.h"
 #include "util/scope_timer.hxx"
 
+int basisuFormatToGL(basist::transcoder_texture_format format) {
+    switch (format) {
+        case basist::transcoder_texture_format::cTFBC1_RGB: return GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
+        case basist::transcoder_texture_format::cTFBC3_RGBA: return GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
+        case basist::transcoder_texture_format::cTFBC4_R: return GL_COMPRESSED_RED_RGTC1;
+        case basist::transcoder_texture_format::cTFBC5_RG: return GL_COMPRESSED_RG_RGTC2;
+        case basist::transcoder_texture_format::cTFBC6H: return GL_COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT_ARB;
+        case basist::transcoder_texture_format::cTFBC7_RGBA: return GL_COMPRESSED_RGBA_BPTC_UNORM_ARB;
+        default: assert(false); return 0;
+    }
+}
+
+int basisuBlockSize(basist::transcoder_texture_format format) {
+    switch (format) {
+        case basist::transcoder_texture_format::cTFBC1_RGB: return 8;
+        case basist::transcoder_texture_format::cTFBC3_RGBA: return 16;
+        case basist::transcoder_texture_format::cTFBC4_R: return 8;
+        case basist::transcoder_texture_format::cTFBC5_RG: return 16;
+        case basist::transcoder_texture_format::cTFBC6H: return 16;
+        case basist::transcoder_texture_format::cTFBC7_RGBA: return 16;
+        default: assert(false); return 0;
+    }
+}
+
+basist::transcoder_texture_format pickBestFormat(bool hasAlpha) {
+    // Khronos recommends we prioritize formats in this order:
+    //   ASTC, BC7, BC3, BC1, RGBA8
+    // ASTC has universal support on mobile, but only ~8% support on PC.
+    // Intel GPUs (even integrated ones) as old as 2012 all support native ASTC,
+    // but it's much slower (in transcoding & even hardware decoding) than BCn.
+
+    // BCn has no mobile support, but universal support on PC.
+    // On platforms with older BC formats but no BC7, fall back to BC3 or BC1.
+    if (gl_hasBC7()) {
+        return basist::transcoder_texture_format::cTFBC7_RGBA;
+    }
+    else if (hasAlpha) {
+        return basist::transcoder_texture_format::cTFBC3_RGBA;
+    } else {
+        // BC1 has a smaller memory footprint
+        return basist::transcoder_texture_format::cTFBC1_RGB;
+    }
+}
+
 gl_obj upload_texture(texture img, bool linearFilter) {
     scope_timer timer("load_dds", true);
     gl_obj texture_id = 0;
@@ -106,29 +150,6 @@ gl_obj upload_texture(texture img, bool linearFilter) {
 
     return texture_id;
 }
-int basisuFormatToGL(basist::transcoder_texture_format format) {
-    switch (format) {
-        case basist::transcoder_texture_format::cTFBC1_RGB: return GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
-        case basist::transcoder_texture_format::cTFBC3_RGBA: return GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
-        case basist::transcoder_texture_format::cTFBC4_R: return GL_COMPRESSED_RED_RGTC1;
-        case basist::transcoder_texture_format::cTFBC5_RG: return GL_COMPRESSED_RG_RGTC2;
-        case basist::transcoder_texture_format::cTFBC6H: return GL_COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT_ARB;
-        case basist::transcoder_texture_format::cTFBC7_RGBA: return GL_COMPRESSED_RGBA_BPTC_UNORM_ARB;
-        default: assert(false); return 0;
-    }
-}
-
-int basisuBlockSize(basist::transcoder_texture_format format) {
-    switch (format) {
-        case basist::transcoder_texture_format::cTFBC1_RGB: return 8;
-        case basist::transcoder_texture_format::cTFBC3_RGBA: return 16;
-        case basist::transcoder_texture_format::cTFBC4_R: return 8;
-        case basist::transcoder_texture_format::cTFBC5_RG: return 16;
-        case basist::transcoder_texture_format::cTFBC6H: return 16;
-        case basist::transcoder_texture_format::cTFBC7_RGBA: return 16;
-        default: assert(false); return 0;
-    }
-}
 
 /// Load a texture supported by stb_image.h
 /// @param data The image buffer
@@ -170,16 +191,7 @@ gl_obj load_texture_ktx2(const void* data, u32 size, bool linearFilter) {
     const u32 width = xcoder.get_width();
     const u32 ktxLevels = xcoder.get_levels();
 
-    // ASTC has universal support on mobile, but only ~8% support on PC.
-    // Intel GPUs (even integrated ones) as old as 2012 all support native ASTC,
-    // but it's much slower (in transcoding & even hardware decoding) than BCn.
-
-    // BCn has no mobile support, but universal support on PC.
-    // The only post-2010 platform with BCn but no BC7 support that I know of is
-    // the Wii U, so we'll just always use BC7. It's also much faster to
-    // transcode to than other BC formats.
-    // If for some reason BC7 was unavailable, a safe fallback would be BC3.
-    const auto format = basist::transcoder_texture_format::cTFBC7_RGBA;
+    const auto format = pickBestFormat(xcoder.get_has_alpha());
 
     const GLsizei levels = log2(std::max(width, height)) + 1;
     const u32 glFormat = basisuFormatToGL(format);

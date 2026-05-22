@@ -49,3 +49,10 @@ void gl_setTextureSettings(gl_obj tex, bool linearFilter, int wrapMode) {
     glTextureParameterf(tex, GL_TEXTURE_MAX_ANISOTROPY, 16.0f);
 
 }
+
+bool gl_hasBC7() {
+    GLint supported = 0;
+    glGetInternalformativ(GL_TEXTURE_2D, GL_COMPRESSED_RGBA_BPTC_UNORM_ARB, GL_INTERNALFORMAT_SUPPORTED, 1, &supported);
+
+    return supported == GL_TRUE;
+}

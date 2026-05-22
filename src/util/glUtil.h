@@ -11,4 +11,6 @@ int gl_sizedFormat(u8 unit_size, int mask);
 
 /// @brief Set texture filter, wrapping mode, and enable 16x anisotropic filtering
 void gl_setTextureSettings(gl_obj tex, bool linearFilter, int wrapMode);
+
+bool gl_hasBC7();
 EXTERN_C_END
