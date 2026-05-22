@@ -4,6 +4,7 @@
 
 #include <cgltf.h>
 #include <stb_image.h>
+#include <transcoder/basisu_transcoder.h>
 
 #include <common/image.h>
 #include <common/path.h>
@@ -16,6 +17,7 @@
 #include "util/glUtil.h"
 
 gl_obj upload_texture(texture img, bool linearFilter) {
+    scope_timer timer("load_dds", true);
     gl_obj texture_id = 0;
     glCreateTextures(GL_TEXTURE_2D, 1, &texture_id);
     if (texture_id == 0) {
@@ -145,10 +147,71 @@ gl_obj load_texture_stbi(const void* data, u32 size, bool linearFilter) {
     return out;
 }
 
+gl_obj load_texture_ktx2(const void* data, u32 size, bool linearFilter) {
+    scope_timer ktx2_timer("transcode_ktx2", true);
+
+    basist::ktx2_transcoder xcoder;
+    if (!xcoder.init(data, size)) {
+        LOG_MSG(error, "Invalid KTX2 texture, or unsupported texture format\n");
+        return 0;
+    }
+
+    const u32 height = xcoder.get_height();
+    const u32 width = xcoder.get_width();
+    const u32 ktxLevels = xcoder.get_levels();
+
+    const GLsizei levels = log2(std::max(width, height)) + 1;
+    const u32 glFormat = GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
+    gl_obj texture_id = 0;
+    glCreateTextures(GL_TEXTURE_2D, 1, &texture_id);
+    glTextureStorage2D(texture_id, levels, glFormat, width, height);
+    if (!texture_id) {
+        LOG_MSG(error, "Failed to create OpenGL texture\n");
+        return 0;
+    }
+
+    if (!xcoder.start_transcoding()) {
+        LOG_MSG(error, "Failed to start KTX2 transcoder\n");
+        glDeleteTextures(1, &texture_id);
+        return 0;
+    }
+
+    // Since mipmaps decrease in size, we can just re-use the same transcoding buffer
+    void* targetBuf = malloc(width * height * 8);
+    if (!targetBuf) {
+        LOG_MSG(error, "Failed to allocate temporary transcoding buffer\n");
+        glDeleteTextures(1, &texture_id);
+        return 0;
+    }
+
+    basist::transcoder_texture_format format = basist::transcoder_texture_format::cTFBC1_RGB;
+    for (u32 i = 0; i < ktxLevels; i++) {
+        basist::ktx2_image_level_info info;
+        xcoder.get_image_level_info(info, i, 0, 0);
+
+        const u32 mipHeight = height >> i;
+        const u32 mipWidth = width >> i;
+        const u64 targetSize = info.m_total_blocks * 8;
+
+        xcoder.transcode_image_level(info.m_level_index, info.m_layer_index, info.m_face_index, targetBuf, info.m_total_blocks, format);
+        glCompressedTextureSubImage2D(texture_id, i, 0, 0, mipWidth, mipHeight, glFormat, targetSize, targetBuf);
+    }
+    free(targetBuf);
+    xcoder.clear();
+
+    if (ktxLevels == 1) {
+        scope_timer mipmap_timer("mipmap_ktx2", true);
+        glGenerateTextureMipmap(texture_id);
+    }
+
+    return texture_id;
+}
+
 gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint, bool linearFilter) {
     const bool hint_png = (strcmp(mime_hint, "image/png") == 0);
     const bool hint_jpeg = (strcmp(mime_hint, "image/jpeg") == 0);
     const bool hint_dds = (strcmp(mime_hint, "image/dds") == 0);
+    const bool hint_ktx2 = (strcmp(mime_hint, "image/ktx2") == 0);
     gl_obj out = 0;
     if (hint_png || hint_jpeg) {
         out = load_texture_stbi(data, size, linearFilter);
@@ -156,6 +219,9 @@ gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint, bo
     else if (hint_dds) {
         texture tex = image_load_memory(data, size, linearFilter);
         out = upload_texture(tex, linearFilter);
+    }
+    else if (hint_ktx2) {
+        out = load_texture_ktx2(data, size, linearFilter);
     } else {
         LOG_MSG(warning, "No MIME type found...\n");
         assert(false);
@@ -165,6 +231,7 @@ gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint, bo
 }
 
 gl_obj load_texture_file(const char* path, const char* mime_hint, bool linearFilter) {
+    scope_timer timer("load_textures", true);
     PHYSFS_File* f = PHYSFS_openRead(path);
     if (!f) {
         LOG_MSG(error, "Failed to open '%s' via PhysicsFS\n", path);
@@ -188,8 +255,11 @@ gl_obj load_texture_file(const char* path, const char* mime_hint, bool linearFil
         else if (path_has_extension(path, "jpeg") || path_has_extension(path, "jpg")) {
             mime_hint = "image/jpeg";
         }
-        else if (path_has_extension(path, "dds")){
+        else if (path_has_extension(path, "dds")) {
             mime_hint = "image/dds";
+        }
+        else if (path_has_extension(path, "ktx2")){
+            mime_hint = "image/ktx2";
         } else {
             assert(false && "Unsupported image format!");
         }
@@ -251,7 +321,13 @@ void cgltf_print_error(cgltf_result res) {
 
 gl_obj load_cgltf_texture(const cgltf_texture& tex, bool linearFilter) {
     const auto* image = tex.image;
-    const char* mime_type = tex.image->mime_type;
+    if (!image && tex.has_basisu) {
+        image = tex.basisu_image;
+    }
+    if (!image) {
+        return 0;
+    }
+    const char* mime_type = image->mime_type;
 
     gl_obj out = 0;
     if (!image->buffer_view) {

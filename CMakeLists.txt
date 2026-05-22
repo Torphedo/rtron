@@ -42,6 +42,7 @@ add_subdirectory(lib/physfs)
 
 set(BOBTAIL_OPENGL ON)
 add_subdirectory(lib/bobtail)
+add_subdirectory(lib/basis_universal)
 
 add_library(cgltf SHARED lib/cgltf.c)
 add_library(stb SHARED lib/stb.c)
@@ -72,8 +73,9 @@ add_executable(rtron
     lib/glad/src/glad.c
 )
 
-target_link_libraries(rtron PRIVATE glm glfw bobtail cgltf stb physfs-shared)
+target_link_libraries(rtron PRIVATE glm glfw bobtail cgltf stb physfs-shared basisu_encoder)
 target_compile_definitions(rtron PUBLIC GLM_ENABLE_EXPERIMENTAL GLM_FORCE_SSE2 GLM_FORCE_AVX)
+target_include_directories(rtron PRIVATE lib/basis_universal/)
 
 # Make our executable always use relative shared library paths
 set_target_properties(rtron PROPERTIES

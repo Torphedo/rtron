@@ -1,6 +1,7 @@
 #include <cstdio>
-#include <common/logging.h>
 #include <physfs.h>
+#include <transcoder/basisu_transcoder.h>
+#include <common/logging.h>
 
 #include "rtron_opengl.hxx"
 #include "action/input.hxx"
@@ -16,6 +17,7 @@ int main(int argc, char** argv) {
     PHYSFS_init(argv[0]);
     PHYSFS_mount(PHYSFS_getBaseDir(), NULL, false);
     PHYSFS_setWriteDir(PHYSFS_getBaseDir());
+    basist::basisu_transcoder_init();
 
     rtron::main state;
     if (!state.ctx.initialized) {
@@ -28,10 +30,19 @@ int main(int argc, char** argv) {
         // return EXIT_FAILURE;
     }
 
+    double load_time = 0;
     for (u32 i = 1; i < argc; i++) {
+        scope_timer timer(load_time, true);
         const char* path = argv[i];
         load_mesh_from_gltf(path, state.meshes, state.instances, state.ctx);
     }
+    LOG_MSG(debug, "Spent %.2lfms loading GLTF file(s).\n", load_time * 1000);
+    LOG_MSG(debug, "Spent %.2lfms loading all textures.\n", global_timers["load_textures"] * 1000);
+    LOG_MSG(debug, "Spent %.2lfms decoding with STBI.\n", global_timers["stbiDecode"] * 1000);
+    LOG_MSG(debug, "Spent %.2lfms transcoding KTX2 textures.\n", global_timers["transcode_ktx2"] * 1000);
+    LOG_MSG(debug, "Spent %.2lfms uploading DDS textures.\n", global_timers["load_dds"] * 1000);
+    LOG_MSG(debug, "Spent %.2lfms generating mipmaps for KTX2 textures.\n", global_timers["mipmap_ktx2"] * 1000);
+    LOG_MSG(debug, "Spent %.2lfms loading global tables for KTX2 transcoding.\n", global_timers["ktx2_load_tables"] * 1000);
 
     glfwSwapInterval(1);
 
