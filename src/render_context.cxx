@@ -43,9 +43,9 @@ render_context::render_context(u32 width, u32 height) noexcept {
         return;
     }
 
-    const u32 shadow_size = glm::roundPowerOfTwo(width);
-    LOG_MSG(debug, "Framebuffer width = %d, using a shadow map size of %d\n", width, shadow_size);
-    shadowmap_depth.setup(shadow_size, shadow_size, false);
+    shadowmap_size = glm::roundPowerOfTwo(width);
+    LOG_MSG(debug, "Framebuffer width = %d, using a shadow map size of %d\n", width, shadowmap_size);
+    shadowmap_depth.setup(shadowmap_size * SHADOW_CASCADES, shadowmap_size, false);
 
     glEnable(GL_BLEND);
     if (!shader_compile_link(diffuse_shader, generic_vert, diffuse_frag, "diffuse")) {
@@ -193,7 +193,7 @@ void render_context::set_shader(gl_obj shader, bool force) noexcept {
     uniform_color = glGetUniformLocation(active_shader, "color");
     uniform_lightpos = glGetUniformLocation(active_shader, "lightpos");
     uniform_lightdir = glGetUniformLocation(active_shader, "lightdir");
-    uniform_lightxform = glGetUniformLocation(active_shader, "lightxform");
+    uniform_lightxform = glGetUniformLocation(active_shader, "lightxforms");
 
     uniform_sampler_albedo = glGetUniformLocation(active_shader, "albedo_texture");
     uniform_sampler_normal = glGetUniformLocation(active_shader, "normal_texture");

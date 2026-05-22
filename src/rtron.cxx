@@ -63,7 +63,7 @@ void rtron::main::update() {
     }
 }
 
-void rtron::main::render_scene(glm::mat4 portal_xform, glm::mat4 lightxform) {
+void rtron::main::render_scene(glm::mat4 portal_xform) {
     brush_light light;
     if (!map.lights.empty()) {
         light = map.lights[0];
@@ -71,7 +71,6 @@ void rtron::main::render_scene(glm::mat4 portal_xform, glm::mat4 lightxform) {
     light.normal = glm::vec3(0.70710, 0.70710, 0.70710);
     light.pos = -light.pos;
 
-    glUniformMatrix4fv(ctx.uniform_lightxform, 1, GL_FALSE, (float*)&lightxform);
     glUniform3f(ctx.uniform_lightpos, light.pos.x, light.pos.y, light.pos.z);
     glUniform3f(ctx.uniform_lightdir, light.normal.x, light.normal.y, light.normal.z);
     ctx.upload_camera_state();
@@ -136,10 +135,18 @@ void rtron::main::render() {
     ctx.cam.set_mode(CAMERA_ORBIT);
     ctx.cam.lookat(light.pos);
     ctx.cam.orthographic = true;
-    ctx.cam.far = 100.0f;
-    glm::mat4 light_xform = ctx.cam.proj_view();
+
     ctx.shadowmap_depth.bind();
-    render_scene();
+    ctx.cam.far = 100.0f;
+    ctx.cam.ortho_size = 70.0f;
+    const float sizeStep = ctx.cam.ortho_size / (SHADOW_CASCADES + 1);
+    glm::mat4 light_xforms[SHADOW_CASCADES];
+    for (u32 i = 0; i < SHADOW_CASCADES; i++) {
+        glViewport(i * ctx.shadowmap_size, 0, ctx.shadowmap_size, ctx.shadowmap_size);
+        ctx.cam.ortho_size -= sizeStep;
+        light_xforms[i] = ctx.cam.proj_view();
+        render_scene();
+    }
     ctx.cam = old_cam;
     ctx.shadowmap_depth.unbind();
 
@@ -154,7 +161,8 @@ void rtron::main::render() {
         glDepthMask(0);
         glDepthFunc(GL_LEQUAL);
         ctx.set_shader(ctx.diffuse_shader);
-        render_scene(glm::identity<glm::mat4>(), light_xform);
+        glUniformMatrix4fv(ctx.uniform_lightxform, SHADOW_CASCADES, GL_FALSE, (float*)&light_xforms);
+        render_scene(glm::identity<glm::mat4>());
         // scope_timer timer("renderWorldFirstPass");
         // render_scene_prepassed();
         glDepthMask(1);

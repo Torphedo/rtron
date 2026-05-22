@@ -7,12 +7,14 @@
 #include "util/framebuffer.hxx"
 
 static const double FRAMETIME_24FPS = 1.0 / 24.0;
+static const u32 SHADOW_CASCADES = 3;
 
 struct render_context {
     // Whether the viewport has been set up and can be rendered to.
     bool initialized = false;
     GLFWwindow* window = nullptr;
     framebuffer shadowmap_depth;
+    u32 shadowmap_size = 0;
 
     double one_frame_ago = 0.0;
     double two_frames_ago = 0.0;

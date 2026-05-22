@@ -10,7 +10,6 @@ layout (location = ATTRIBUTE_TANGENT) in vec3 a_tangent;
 uniform mat4 projT;
 uniform mat4 viewT;
 uniform mat4 modelT;
-uniform mat4 lightxform;
 
 out VS_OUT {
     vec2 texcoord;
@@ -26,7 +25,7 @@ void main() {
     gl_Position = pvm * total_pos;
     vs_out.normal = a_normal;
     vs_out.texcoord = a_texcoord;
-    vs_out.lightspace_pos = lightxform * modelT * total_pos;
+    vs_out.lightspace_pos = modelT * total_pos;
 
     vec3 bitangent = cross(a_normal, a_tangent);
     vs_out.TBN = mat3(a_tangent, bitangent, a_normal);

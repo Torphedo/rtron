@@ -2,6 +2,8 @@ const char* diffuse_frag = R"(
 #version 330 core
 #extension GL_ARB_shading_language_420pack: require
 out vec4 fragment_rgba;
+const float numCascades = 3;
+uniform mat4 lightxforms[int(numCascades)];
 
 in VS_OUT {
     vec2 texcoord;
@@ -12,6 +14,7 @@ in VS_OUT {
 uniform vec3 cam_dir;
 uniform vec3 lightpos;
 uniform vec3 lightdir;
+
 
 layout(binding = 0) uniform sampler2D albedo_texture;
 layout(binding = 1) uniform sampler2D normal_texture;
@@ -54,9 +57,11 @@ vec3 calc_phong(vec3 k, vec3 normal, vec3 color) {
     return finalColor;
 }
 
-float calcShadow(vec4 lightspace_pos, vec3 normal) {
+float calcShadow(vec4 lightspace_pos, vec3 normal, int idx) {
     vec3 projCoords = lightspace_pos.xyz / lightspace_pos.w;
     projCoords = (projCoords * 0.5) + 0.5;
+    projCoords.x /= numCascades;
+    projCoords.x += (idx / numCascades);
 
     // TODO: Add a proper bias based on light angle
     float currentDepth = projCoords.z - 0.002;
@@ -75,6 +80,11 @@ float calcShadow(vec4 lightspace_pos, vec3 normal) {
 
 }
 
+float linearize_depth(float d,float zNear,float zFar) {
+    float z_n = 2.0 * d - 1.0;
+    return 2.0 * zNear * zFar / (zFar + zNear - z_n * (zFar - zNear));
+}
+
 void main() {
     vec4 color = texture(albedo_texture, fs_in.texcoord);
     // TODO: Do alpha blending here.
@@ -88,10 +98,17 @@ void main() {
     vec3 normal = normalize(fs_in.TBN * normal_sample);
 
     vec3 coeff = vec3(0.6, 0.9, 0.5);
-    float shadow = calcShadow(fs_in.lightspace_pos, normal);
+
+    float linearDepth = linearize_depth(gl_FragCoord.z, 0.1, 500.0) / (50);
+    int mapIdx = min(int(linearDepth * numCascades), int(numCascades - 1));
+    mapIdx = (int(numCascades) - 1) - mapIdx;
+    mat4 light_xform = lightxforms[mapIdx];
+    float shadow = calcShadow(light_xform * fs_in.lightspace_pos, normal, mapIdx);
     coeff.yz *= 1 - shadow;
 
     color.xyz = calc_phong(coeff, normal, color.xyz);
     fragment_rgba = color;
+    // fragment_rgba = vec4(vec3(mapIdx / numCascades), 1.0);
+    // fragment_rgba = vec4(vec3(linearDepth), 1.0);
 }
 )";
