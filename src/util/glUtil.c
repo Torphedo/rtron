@@ -37,3 +37,15 @@ int gl_sizedFormat(u8 unit_size, int mask) {
     LOG_MSG(error, "Unsupported texture format (unit size = %d bytes, GL format mask = %d)!\n", unit_size, mask);
     return 0;
 }
+
+void gl_setTextureSettings(gl_obj tex, bool linearFilter, int wrapMode) {
+    int minFilter = linearFilter ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST;
+    int magFilter = linearFilter ? GL_LINEAR : GL_NEAREST;
+    // Wrapping & filtering settings
+    glTextureParameteri(tex, GL_TEXTURE_WRAP_S, wrapMode);
+    glTextureParameteri(tex, GL_TEXTURE_WRAP_T, wrapMode);
+    glTextureParameteri(tex, GL_TEXTURE_MIN_FILTER, minFilter);
+    glTextureParameteri(tex, GL_TEXTURE_MAG_FILTER, magFilter);
+    glTextureParameterf(tex, GL_TEXTURE_MAX_ANISOTROPY, 16.0f);
+
+}

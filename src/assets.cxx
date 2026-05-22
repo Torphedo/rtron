@@ -106,15 +106,7 @@ gl_obj upload_texture(texture img, bool linearFilter) {
         glTextureSubImage2D(texture_id, 0, 0, 0, img.width, img.height, gl_format, gl_size, img.data);
     }
 
-    int minFilter = linearFilter ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST;
-    int magFilter = linearFilter ? GL_LINEAR : GL_NEAREST;
-    // Wrapping & filtering settings
-    glTextureParameteri(texture_id, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
-    glTextureParameteri(texture_id, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
-    glTextureParameteri(texture_id, GL_TEXTURE_MIN_FILTER, minFilter);
-    glTextureParameteri(texture_id, GL_TEXTURE_MAG_FILTER, magFilter);
-    glTextureParameterf(texture_id, GL_TEXTURE_MAX_ANISOTROPY, 16.0f);
-
+    gl_setTextureSettings(texture_id, linearFilter, GL_REPEAT);
     glGenerateTextureMipmap(texture_id);
 
     return texture_id;
@@ -203,6 +195,7 @@ gl_obj load_texture_ktx2(const void* data, u32 size, bool linearFilter) {
         scope_timer mipmap_timer("mipmap_ktx2", true);
         glGenerateTextureMipmap(texture_id);
     }
+    gl_setTextureSettings(texture_id, linearFilter, GL_REPEAT);
 
     return texture_id;
 }
