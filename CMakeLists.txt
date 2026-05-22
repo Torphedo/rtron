@@ -28,7 +28,7 @@ set(PHYSFS_BUILD_STATIC FALSE)
 set(PHYSFS_BUILD_TEST FALSE)
 set(PHYSFS_DISABLE_INSTALL FALSE)
 
-# Disable everything but zip and 7z support. This saves 12KiB (ish).
+# Disable everything but zip and 7z support. This saves ~12KiB.
 set(PHYSFS_ARCHIVE_GRP FALSE)
 set(PHYSFS_ARCHIVE_WAD FALSE)
 set(PHYSFS_ARCHIVE_CSM FALSE)
@@ -42,7 +42,23 @@ add_subdirectory(lib/physfs)
 
 set(BOBTAIL_OPENGL ON)
 add_subdirectory(lib/bobtail)
-add_subdirectory(lib/basis_universal)
+
+add_library(basisu_transcoder SHARED
+    lib/basis_universal/transcoder/basisu_transcoder.cpp
+    lib/basis_universal/zstd/zstddeclib.c
+)
+target_include_directories(basisu_transcoder PUBLIC lib/basis_universal)
+# Removing all these formats saves ~600KB binary size at time of writing
+target_compile_definitions(basisu_transcoder PRIVATE
+    BASISD_SUPPORT_DXT1=0
+    BASISD_SUPPORT_DXT5A=0
+    BASISD_SUPPORT_FXT1=0
+    BASISD_SUPPORT_ASTC=0
+    BASISD_SUPPORT_PVRTC1=0
+    BASISD_SUPPORT_PVRTC2=0
+    BASISD_SUPPORT_ETC2_EAC_A8=0
+    BASISD_SUPPORT_ATC=0
+)
 
 add_library(cgltf SHARED lib/cgltf.c)
 add_library(stb SHARED lib/stb.c)
@@ -74,7 +90,7 @@ add_executable(rtron
     lib/glad/src/glad.c
 )
 
-target_link_libraries(rtron PRIVATE glm glfw bobtail cgltf stb physfs-shared basisu_encoder)
+target_link_libraries(rtron PRIVATE glm glfw bobtail cgltf stb physfs-shared basisu_transcoder)
 target_compile_definitions(rtron PUBLIC GLM_ENABLE_EXPERIMENTAL GLM_FORCE_SSE2 GLM_FORCE_AVX)
 target_include_directories(rtron PRIVATE lib/basis_universal/)
 

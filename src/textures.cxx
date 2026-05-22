@@ -169,7 +169,17 @@ gl_obj load_texture_ktx2(const void* data, u32 size, bool linearFilter) {
     const u32 height = xcoder.get_height();
     const u32 width = xcoder.get_width();
     const u32 ktxLevels = xcoder.get_levels();
-    const auto format = basist::transcoder_texture_format::cTFBC3_RGBA;
+
+    // ASTC has universal support on mobile, but only ~8% support on PC.
+    // Intel GPUs (even integrated ones) as old as 2012 all support native ASTC,
+    // but it's much slower (in transcoding & even hardware decoding) than BCn.
+
+    // BCn has no mobile support, but universal support on PC.
+    // The only post-2010 platform with BCn but no BC7 support that I know of is
+    // the Wii U, so we'll just always use BC7. It's also much faster to
+    // transcode to than other BC formats.
+    // If for some reason BC7 was unavailable, a safe fallback would be BC3.
+    const auto format = basist::transcoder_texture_format::cTFBC7_RGBA;
 
     const GLsizei levels = log2(std::max(width, height)) + 1;
     const u32 glFormat = basisuFormatToGL(format);
