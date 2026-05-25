@@ -2,7 +2,7 @@ const char* diffuse_frag = R"(
 #version 330 core
 #extension GL_ARB_shading_language_420pack: require
 out vec4 fragment_rgba;
-const float SHADOW_CASCADES = 4;
+const float SHADOW_CASCADES = 3;
 uniform mat4 lightxforms[int(SHADOW_CASCADES)];
 uniform float cascade_depths[int(SHADOW_CASCADES)];
 
@@ -67,12 +67,18 @@ float calcShadow(vec4 lightspace_pos, vec3 normal, int idx) {
     projCoords.x /= SHADOW_CASCADES;
     projCoords.x += (idx / SHADOW_CASCADES);
 
-    float bias = max(0.001 * (1.0 - dot(normal, lightdir)), 0.0001);
+    float bias = max(0.05 * (1.0 - dot(normal, lightdir)), 0.005);
+
+    if (idx < SHADOW_CASCADES) {
+        bias /= cascade_depths[idx + 1] * 0.25;
+    } else {
+        bias /= cascade_depths[int(SHADOW_CASCADES) - 1] * 0.25;
+    }
 
     float currentDepth = projCoords.z - bias;
 
     float res = 0;
-    const float step = 2.0 / 10000;
+    const float step = 1.0 / 10000;
     for (int x = -1; x <= 1; x++) {
         for (int y = -1; y <= 1; y++) {
             vec2 offset = vec2(x, y) * step;

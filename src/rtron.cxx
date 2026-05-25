@@ -126,7 +126,7 @@ void rtron::main::render() {
     if (!map.lights.empty()) {
         light = map.lights[0];
     }
-    light.normal = glm::vec3(0.70710, 0.70710, 0.70710);
+    light.normal = glm::normalize(glm::vec3(2.10710, 12.50710, 1.0));
     light.pos = glm::vec3(10, 70, 0);
 
     // Shadow mapping pass
@@ -142,7 +142,7 @@ void rtron::main::render() {
 
     for (u32 i = 1; i < ARRAY_SIZE(cascade_depths); i++) {
         const float linear = i * (1.0f / SHADOW_CASCADES);
-        cascade_depths[i] = depthRange * pow(linear, 2);
+        cascade_depths[i] = depthRange * pow(linear, 1.4);
     }
 
     for (u32 i = 0; i < SHADOW_CASCADES; i++) {
