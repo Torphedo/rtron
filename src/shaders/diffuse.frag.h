@@ -3,6 +3,7 @@ const char* diffuse_frag = R"(
 #extension GL_ARB_shading_language_420pack: require
 out vec4 fragment_rgba;
 const float numCascades = 3;
+const float orthoSize = 70.0;
 uniform mat4 lightxforms[int(numCascades)];
 
 in VS_OUT {
@@ -14,6 +15,7 @@ in VS_OUT {
 uniform vec3 cam_dir;
 uniform vec3 lightpos;
 uniform vec3 lightdir;
+uniform mat4 projT;
 
 
 layout(binding = 0) uniform sampler2D albedo_texture;
@@ -80,9 +82,11 @@ float calcShadow(vec4 lightspace_pos, vec3 normal, int idx) {
 
 }
 
-float linearize_depth(float d,float zNear,float zFar) {
+float linearize_depth(float d) {
     float z_n = 2.0 * d - 1.0;
-    return 2.0 * zNear * zFar / (zFar + zNear - z_n * (zFar - zNear));
+    float A = projT[2].z;
+    float B = projT[3].z;
+    return -(B / (-z_n - A));
 }
 
 void main() {
@@ -99,7 +103,8 @@ void main() {
 
     vec3 coeff = vec3(0.6, 0.9, 0.5);
 
-    float linearDepth = linearize_depth(gl_FragCoord.z, 0.1, 500.0) / (50);
+    const float zMaxCascade = orthoSize * 0.6;
+    float linearDepth = linearize_depth(gl_FragCoord.z) / zMaxCascade;
     int mapIdx = min(int(linearDepth * numCascades), int(numCascades - 1));
     mapIdx = (int(numCascades) - 1) - mapIdx;
     mat4 light_xform = lightxforms[mapIdx];
