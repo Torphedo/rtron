@@ -132,16 +132,24 @@ void rtron::main::render() {
     // Shadow mapping pass
     ctx.shadowmap_depth.clearDepth(1.0);
     camera persp_cam = ctx.cam;
+    const float depthRange = (persp_cam.far - persp_cam.near);
     const float depthStep = (persp_cam.far - persp_cam.near) / SHADOW_CASCADES;
     const float minNear = persp_cam.near;
 
     ctx.shadowmap_depth.bind();
     glm::mat4 light_xforms[SHADOW_CASCADES];
-    for (u32 i = 0; i < SHADOW_CASCADES; i++) {
-        persp_cam.near = MAX(minNear, depthStep * i);
-        persp_cam.far = depthStep * (i + 1);
+    float cascade_depths[SHADOW_CASCADES + 1] = {minNear};
 
-        glm::vec3 center = frustum_center(persp_cam.proj_view());
+    for (u32 i = 1; i < ARRAY_SIZE(cascade_depths); i++) {
+        const float linear = i * (1.0f / SHADOW_CASCADES);
+        cascade_depths[i] = depthRange * pow(linear, 2);
+    }
+
+    for (u32 i = 0; i < SHADOW_CASCADES; i++) {
+        persp_cam.near = cascade_depths[i];
+        persp_cam.far = cascade_depths[i + 1];
+
+        const glm::vec3 center = frustum_center(persp_cam.proj_view());
         const glm::vec3 lookTarget = center - light.normal;
         const glm::mat4 lightView = glm::lookAt(center, lookTarget, camera_up);
         const glm::mat4 lightProj = ortho_frustum_bound(persp_cam.proj_view(), lightView);
@@ -149,12 +157,11 @@ void rtron::main::render() {
         glUniformMatrix4fv(ctx.uniform_view, 1, GL_FALSE, (float*)&lightView);
         glUniformMatrix4fv(ctx.uniform_proj, 1, GL_FALSE, (float*)&lightProj);
 
-
-        const s32 targetIdx = SHADOW_CASCADES - 1 - i;
         glViewport(i * ctx.shadowmap_size, 0, ctx.shadowmap_size, ctx.shadowmap_size);
         light_xforms[i] = lightProj * lightView;
         render_scene();
     }
+
     ctx.shadowmap_depth.unbind();
 
     // Draw the scene normally
@@ -170,6 +177,7 @@ void rtron::main::render() {
         glDepthFunc(GL_LEQUAL);
         ctx.set_shader(ctx.diffuse_shader);
         glUniformMatrix4fv(ctx.uniform_lightxform, SHADOW_CASCADES, GL_FALSE, (float*)&light_xforms);
+        glUniform1fv(ctx.uniform_cascade_depths, SHADOW_CASCADES, cascade_depths);
         render_scene(glm::identity<glm::mat4>());
         // scope_timer timer("renderWorldFirstPass");
         // render_scene_prepassed();

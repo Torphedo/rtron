@@ -7,7 +7,7 @@
 #include "util/framebuffer.hxx"
 
 static const double FRAMETIME_24FPS = 1.0 / 24.0;
-static const u32 SHADOW_CASCADES = 8;
+static const u32 SHADOW_CASCADES = 4;
 
 struct render_context {
     // Whether the viewport has been set up and can be rendered to.
@@ -54,12 +54,7 @@ struct render_context {
     gl_obj uniform_lightpos = 0;
     gl_obj uniform_lightdir = 0;
     gl_obj uniform_lightxform = 0;
-
-    // Color texture sampler. We call it albedo since it's the same number of
-    // characters as "normal" and means the same thing.
-    gl_obj uniform_sampler_albedo = 0;
-    gl_obj uniform_sampler_normal = 0;
-    gl_obj uniform_sampler_shadowmap = 0;
+    gl_obj uniform_cascade_depths = 0;
 
     // Camera, misc. rendering state
     camera cam;

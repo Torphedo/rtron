@@ -95,7 +95,7 @@ glm::mat4 ortho_frustum_bound(glm::mat4 proj_view, glm::mat4 light_view) {
         maxZ = std::max(maxZ, trf.z);
     }
 
-    const float mult = 2.0f;
+    const float mult = 10.0f;
     if (minZ < 0) {
         minZ *= mult;
     } else {

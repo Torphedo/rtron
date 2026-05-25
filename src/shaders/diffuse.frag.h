@@ -2,9 +2,9 @@ const char* diffuse_frag = R"(
 #version 330 core
 #extension GL_ARB_shading_language_420pack: require
 out vec4 fragment_rgba;
-const float numCascades = 8;
-const float orthoSize = (200 - 0.1) / numCascades;
-uniform mat4 lightxforms[int(numCascades)];
+const float SHADOW_CASCADES = 4;
+uniform mat4 lightxforms[int(SHADOW_CASCADES)];
+uniform float cascade_depths[int(SHADOW_CASCADES)];
 
 in VS_OUT {
     vec2 texcoord;
@@ -17,7 +17,6 @@ uniform vec3 cam_dir;
 uniform vec3 lightpos;
 uniform vec3 lightdir;
 uniform mat4 projT;
-
 
 layout(binding = 0) uniform sampler2D albedo_texture;
 layout(binding = 1) uniform sampler2D normal_texture;
@@ -62,9 +61,7 @@ vec3 calc_phong(vec3 k, vec3 normal, vec3 color) {
 
 float calcShadow(vec4 lightspace_pos, vec3 normal, int idx) {
     vec3 projCoords = lightspace_pos.xyz / lightspace_pos.w;
-    projCoords = (projCoords * 0.5) + 0.5;
-    projCoords.x /= numCascades;
-    projCoords.x += (idx / numCascades);
+    projCoords = (projCoords * 0.5) + 0.5; // Map from NDC to [0, 1] range
 
     float bias = max(0.02 * (1.0 - dot(normal, lightdir)), 0.002);
     float currentDepth = projCoords.z - bias;
@@ -83,13 +80,6 @@ float calcShadow(vec4 lightspace_pos, vec3 normal, int idx) {
 
 }
 
-float linearize_depth(float d) {
-    float z_n = 2.0 * d - 1.0;
-    float A = projT[2].z;
-    float B = projT[3].z;
-    return -(B / (-z_n - A));
-}
-
 void main() {
     vec4 color = texture(albedo_texture, fs_in.texcoord);
     // TODO: Do alpha blending here.
@@ -104,14 +94,24 @@ void main() {
 
     vec3 coeff = vec3(0.6, 0.9, 0.5);
 
-    int mapIdx = min(int(fs_in.view_depth / orthoSize), int(numCascades - 1));
+    int mapIdx = 0;
+    for (int i = 0; i < SHADOW_CASCADES; i++) {
+        if (fs_in.view_depth > cascade_depths[i]) {
+            mapIdx = i;
+        } else {
+            break;
+        }
+    }
+
+
     mat4 light_xform = lightxforms[mapIdx];
     float shadow = calcShadow(light_xform * fs_in.lightspace_pos, normal, mapIdx);
     coeff.yz *= 1 - shadow;
 
     color.xyz = calc_phong(coeff, normal, color.xyz);
-    fragment_rgba = color;
-    // fragment_rgba = vec4(vec3(mapIdx / numCascades), 1.0);
-    // fragment_rgba = vec4(vec3(linearDepth), 1.0);
+
+    vec4 temp = vec4(0);
+    // temp[mapIdx] = 0.05; // Uncomment to visualize cascades as colors
+    fragment_rgba = color + temp;
 }
 )";
