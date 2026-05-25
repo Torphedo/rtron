@@ -63,11 +63,16 @@ float calcShadow(vec4 lightspace_pos, vec3 normal, int idx) {
     vec3 projCoords = lightspace_pos.xyz / lightspace_pos.w;
     projCoords = (projCoords * 0.5) + 0.5; // Map from NDC to [0, 1] range
 
-    float bias = max(0.02 * (1.0 - dot(normal, lightdir)), 0.002);
+    // Go to the correct shadow map
+    projCoords.x /= SHADOW_CASCADES;
+    projCoords.x += (idx / SHADOW_CASCADES);
+
+    float bias = max(0.001 * (1.0 - dot(normal, lightdir)), 0.0001);
+
     float currentDepth = projCoords.z - bias;
 
     float res = 0;
-    const float step = 3.5 / 10000;
+    const float step = 2.0 / 10000;
     for (int x = -1; x <= 1; x++) {
         for (int y = -1; y <= 1; y++) {
             vec2 offset = vec2(x, y) * step;
