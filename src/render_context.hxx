@@ -7,7 +7,7 @@
 #include "util/framebuffer.hxx"
 
 static const double FRAMETIME_24FPS = 1.0 / 24.0;
-static const u32 SHADOW_CASCADES = 3;
+static const u32 SHADOW_CASCADES = 8;
 
 struct render_context {
     // Whether the viewport has been set up and can be rendered to.

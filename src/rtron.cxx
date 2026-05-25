@@ -73,7 +73,6 @@ void rtron::main::render_scene(glm::mat4 portal_xform) {
 
     glUniform3f(ctx.uniform_lightpos, light.pos.x, light.pos.y, light.pos.z);
     glUniform3f(ctx.uniform_lightdir, light.normal.x, light.normal.y, light.normal.z);
-    ctx.upload_camera_state();
     for (rtron::mesh_instance& inst : instances) {
         inst.render(ctx, portal_xform);
     }
@@ -97,6 +96,7 @@ void rtron::main::render() {
     glColorMask(0, 0, 0, 0);
     glDrawBuffer(GL_NONE); // Disable color output
     glReadBuffer(GL_NONE);
+    ctx.upload_camera_state();
     render_scene();
 
     // Add portal quads to the depth & stencil buffer
@@ -131,27 +131,35 @@ void rtron::main::render() {
 
     // Shadow mapping pass
     ctx.shadowmap_depth.clearDepth(1.0);
-    camera old_cam = ctx.cam;
-    ctx.cam.set_mode(CAMERA_ORBIT);
-    ctx.cam.lookat(light.pos);
-    ctx.cam.orthographic = true;
+    camera persp_cam = ctx.cam;
+    const float depthStep = (persp_cam.far - persp_cam.near) / SHADOW_CASCADES;
+    const float minNear = persp_cam.near;
 
     ctx.shadowmap_depth.bind();
-    ctx.cam.far = 100.0f;
-    ctx.cam.ortho_size = 70.0f;
-    const float sizeStep = ctx.cam.ortho_size / (SHADOW_CASCADES + 1);
     glm::mat4 light_xforms[SHADOW_CASCADES];
     for (u32 i = 0; i < SHADOW_CASCADES; i++) {
+        persp_cam.near = MAX(minNear, depthStep * i);
+        persp_cam.far = depthStep * (i + 1);
+
+        glm::vec3 center = frustum_center(persp_cam.proj_view());
+        const glm::vec3 lookTarget = center - light.normal;
+        const glm::mat4 lightView = glm::lookAt(center, lookTarget, camera_up);
+        const glm::mat4 lightProj = ortho_frustum_bound(persp_cam.proj_view(), lightView);
+
+        glUniformMatrix4fv(ctx.uniform_view, 1, GL_FALSE, (float*)&lightView);
+        glUniformMatrix4fv(ctx.uniform_proj, 1, GL_FALSE, (float*)&lightProj);
+
+
+        const s32 targetIdx = SHADOW_CASCADES - 1 - i;
         glViewport(i * ctx.shadowmap_size, 0, ctx.shadowmap_size, ctx.shadowmap_size);
-        ctx.cam.ortho_size -= sizeStep;
-        light_xforms[i] = ctx.cam.proj_view();
+        light_xforms[i] = lightProj * lightView;
         render_scene();
     }
-    ctx.cam = old_cam;
     ctx.shadowmap_depth.unbind();
 
     // Draw the scene normally
     {
+        ctx.upload_camera_state();
         glDisable(GL_STENCIL_TEST);
         glDrawBuffer(GL_BACK); // Enable color output for final render
         glReadBuffer(GL_BACK);

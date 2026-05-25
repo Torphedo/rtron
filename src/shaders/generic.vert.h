@@ -16,6 +16,7 @@ out VS_OUT {
     vec3 normal;
     mat3 TBN;
     vec4 lightspace_pos;
+    float view_depth;
 }vs_out;
 
 void main() {
@@ -26,6 +27,7 @@ void main() {
     vs_out.normal = a_normal;
     vs_out.texcoord = a_texcoord;
     vs_out.lightspace_pos = modelT * total_pos;
+    vs_out.view_depth = abs((viewT * modelT * total_pos).z);
 
     vec3 bitangent = cross(a_normal, a_tangent);
     vs_out.TBN = mat3(a_tangent, bitangent, a_normal);
