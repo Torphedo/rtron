@@ -299,6 +299,9 @@ gl_obj load_texture_physfs(const char* path, const char* mime_hint, bool linearF
     }
 
     gl_obj texture = load_texture_memory(buf, size, mime_hint, linearFilter);
+    if (!texture) {
+        LOG_MSG(error, "Failed to load '%s'\n", path);
+    }
 
     free(buf);
     return texture;
