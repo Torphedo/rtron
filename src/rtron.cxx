@@ -63,7 +63,7 @@ void rtron::main::update() {
     }
 }
 
-void rtron::main::render_scene(glm::mat4 portal_xform) {
+void rtron::main::render_scene(glm::mat4 portal_xform, bool depthOnly) {
     brush_light light;
     if (!map.lights.empty()) {
         light = map.lights[0];
@@ -73,13 +73,14 @@ void rtron::main::render_scene(glm::mat4 portal_xform) {
 
     glUniform3f(ctx.uniform_lightpos, light.pos.x, light.pos.y, light.pos.z);
     glUniform3f(ctx.uniform_lightdir, light.normal.x, light.normal.y, light.normal.z);
+    glBindTextureUnit(2, ctx.shadowmap_depth.depth_tex);
     for (rtron::mesh_instance& inst : instances) {
-        inst.render(ctx, portal_xform);
+        inst.render(ctx, portal_xform, depthOnly);
     }
     render_map(map, ctx.cam, ctx, portal_xform);
 }
 
-void rtron::main::render_scene_prepassed(glm::mat4 portal_xform) {
+void rtron::main::render_scene_prepassed(glm::mat4 portal_xform, bool depthOnly) {
     scope_timer finalTimer("renderFinalPass");
     ctx.set_shader(ctx.diffuse_shader);
     render_scene(portal_xform);
@@ -92,12 +93,14 @@ void rtron::main::render() {
     static const u8 MASK_EXIT = 0x7F;
 
     // Depth pre-pass
-    ctx.set_shader(ctx.depth_only_shader);
-    glColorMask(0, 0, 0, 0);
-    glDrawBuffer(GL_NONE); // Disable color output
-    glReadBuffer(GL_NONE);
-    ctx.upload_camera_state();
-    render_scene();
+    {
+        scope_timer timer("renderDepthPrePass");
+        glColorMask(0, 0, 0, 0);
+        glDrawBuffer(GL_NONE); // Disable color output
+        glReadBuffer(GL_NONE);
+        ctx.set_shader(ctx.depth_only_shader);
+        render_scene(glm::identity<glm::mat4>(), true);
+    }
 
     // Add portal quads to the depth & stencil buffer
     {
@@ -159,14 +162,13 @@ void rtron::main::render() {
 
         glViewport(i * ctx.shadowmap_size, 0, ctx.shadowmap_size, ctx.shadowmap_size);
         light_xforms[i] = lightProj * lightView;
-        render_scene();
+        render_scene(glm::identity<glm::mat4>(), true);
     }
 
     ctx.shadowmap_depth.unbind();
 
     // Draw the scene normally
     {
-        ctx.upload_camera_state();
         glDisable(GL_STENCIL_TEST);
         glDrawBuffer(GL_BACK); // Enable color output for final render
         glReadBuffer(GL_BACK);
@@ -179,8 +181,6 @@ void rtron::main::render() {
         glUniformMatrix4fv(ctx.uniform_lightxform, SHADOW_CASCADES, GL_FALSE, (float*)&light_xforms);
         glUniform1fv(ctx.uniform_cascade_depths, SHADOW_CASCADES, cascade_depths);
         render_scene(glm::identity<glm::mat4>());
-        // scope_timer timer("renderWorldFirstPass");
-        // render_scene_prepassed();
         glDepthMask(1);
     }
 
@@ -189,7 +189,6 @@ void rtron::main::render() {
     scope_timer timer("renderWorldPortalPass");
     glEnable(GL_STENCIL_TEST);
     glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
-    ctx.set_shader(ctx.diffuse_shader);
     for (const portaldef& portal : map.portals) {
         // Fill the stencil buffer where the portal plane is
         const portal_endpoint& source = portal.source;

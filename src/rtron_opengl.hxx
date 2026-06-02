@@ -62,7 +62,7 @@ namespace rtron {
         bool active = true; // Whether to render this mesh
         u32 index_mode = GL_TRIANGLES;
 
-        void render(render_context& ctx, const rtron::mesh_instance& instance, glm::mat4 portal_xform) const noexcept;
+        void render(render_context& ctx, const rtron::mesh_instance& instance, glm::mat4 portal_xform, bool depthOnly) const noexcept;
         void destroy() noexcept;
     };
 
@@ -79,7 +79,7 @@ namespace rtron {
         glm::mat4 transform(u32 joint_idx) const noexcept;
         void update_animation(u32 anim_id, float delta_time) noexcept;
         void update_skinning(u32 anim_id, float delta_time) noexcept;
-        void render(render_context &ctx, glm::mat4 portal_xform) const noexcept;
+        void render(render_context &ctx, glm::mat4 portal_xform, bool depthOnly) const noexcept;
 
         explicit mesh_instance(const rtron::mesh& mesh, glm::mat4 xform = glm::identity<glm::mat4>());
     };

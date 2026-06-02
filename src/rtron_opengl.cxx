@@ -67,12 +67,11 @@ void rtron::primitive::destroy() noexcept {
     glDeleteBuffers(1, &idxbuf);
 }
 
-void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instance, glm::mat4 portal_xform) const noexcept {
+void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instance, glm::mat4 portal_xform, bool depthOnly) const noexcept {
     if (!this->active) {
         return;
     }
 
-    glBindTextureUnit(2, ctx.shadowmap_depth.depth_tex);
     glUniformMatrix4fv(ctx.uniform_skin_xforms, instance.skin_pose.size(), GL_FALSE, (float*)instance.skin_pose.data());
 
     for (const primitive& prim : primitives) {
@@ -80,21 +79,21 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
             continue;
         }
 
+        const glm::mat4 xform = instance.transform(prim.joint_idx);
+        glm::mat4 modelT = portal_xform * xform;
+        const gl_obj colorTex = ctx.textures[prim.color_texture];
+        const gl_obj normalTex = ctx.textures[prim.normal_texture];
+
         glBindVertexArray(prim.vao);
         glVertexArrayVertexBuffer(prim.vao, 0, prim.vbo, 0, prim.vertex_size);
         glVertexArrayElementBuffer(prim.vao, prim.idxbuf);
 
-        const glm::mat4 xform = instance.transform(prim.joint_idx);
-        glm::mat4 modelT = portal_xform * xform;
-
         glUniformMatrix4fv(ctx.uniform_model, 1, GL_FALSE, (float*)&modelT);
 
-        gl_obj colorTex = ctx.textures[prim.color_texture];
-        gl_obj normalTex = ctx.textures[prim.normal_texture];
-        if (colorTex) {
+        if (!depthOnly) {
             glBindTextureUnit(0, colorTex);
+            glBindTextureUnit(1, normalTex);
         }
-        glBindTextureUnit(1, normalTex);
 
         // Draw normally
         glDrawElements(index_mode, prim.num_indices, GL_UNSIGNED_SHORT, 0);
@@ -190,8 +189,8 @@ void rtron::mesh_instance::update_skinning(u32 anim_id, float delta_time) noexce
     }
 }
 
-void rtron::mesh_instance::render(render_context& ctx, glm::mat4 portal_xform) const noexcept {
-    mesh.render(ctx, *this, portal_xform);
+void rtron::mesh_instance::render(render_context& ctx, glm::mat4 portal_xform, bool depthOnly) const noexcept {
+    mesh.render(ctx, *this, portal_xform, depthOnly);
 }
 
 rtron::mesh_instance::mesh_instance(const rtron::mesh& mesh, glm::mat4 xform)
