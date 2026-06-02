@@ -53,8 +53,8 @@ bool framebuffer::setup(u16 new_width, u16 new_height, bool use_color) noexcept 
     // Setup backing depth texture for framebuffer
     glTextureStorage2D(depth_tex, 1, GL_DEPTH_COMPONENT16, new_width, new_height);
     // Disable mipmaps
-    glTextureParameteri(depth_tex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTextureParameteri(depth_tex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTextureParameteri(depth_tex, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTextureParameteri(depth_tex, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
     glTextureParameteri(depth_tex, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
     glTextureParameteri(depth_tex, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
