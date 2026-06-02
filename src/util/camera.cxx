@@ -1,4 +1,5 @@
 #include "camera.hxx"
+#include "window_bootstrap.hxx"
 #include <glm/ext/quaternion_trigonometric.hpp>
 #include <common/util.h>
 

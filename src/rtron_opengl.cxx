@@ -90,8 +90,8 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
 
         glUniformMatrix4fv(ctx.uniform_model, 1, GL_FALSE, (float*)&modelT);
 
+        glBindTextureUnit(0, colorTex);
         if (!depthOnly) {
-            glBindTextureUnit(0, colorTex);
             glBindTextureUnit(1, normalTex);
         }
 
