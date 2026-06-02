@@ -133,16 +133,16 @@ u16 load_attributes_cgltf(const cgltf_primitive& prim, vertex_attribute* attribu
 }
 
 /// Get the texture ID of a texture view, loading it if needed
-u32 context_load_texture(const cgltf_data* data, render_context& ctx, const cgltf_texture_view& texView) {
+u32 context_load_texture(const cgltf_data* data, render_context& ctx, const cgltf_texture_view& texView, bool linearFilter) {
     const cgltf_texture* tex = texView.texture;
     const cgltf_image* image = tex->image;
     if (!image && tex->has_basisu) {
         image = tex->basisu_image;
     }
 
-    const u32 idx = cgltf_image_index(data, image);
+    const u32 idx = cgltf_image_index(data, image) + 1;
     if (ctx.textures.count(idx) == 0) {
-        gl_obj glTex = load_cgltf_texture(*tex, false);
+        gl_obj glTex = load_cgltf_texture(*tex, linearFilter);
         ctx.add_texture(idx, glTex);
     }
 
@@ -215,11 +215,11 @@ bool load_primitive_cgltf(const cgltf_data* data, const cgltf_primitive& prim, r
         const auto& normal = mat->normal_texture;
 
         if (base_color.texture) {
-            vb.color_texture = context_load_texture(data, ctx, base_color);
+            vb.color_texture = context_load_texture(data, ctx, base_color, false);
         }
 
         if (normal.texture) {
-            vb.normal_texture = context_load_texture(data, ctx, normal);
+            vb.normal_texture = context_load_texture(data, ctx, normal, true);
         }
     }
 

@@ -94,9 +94,7 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
         if (colorTex) {
             glBindTextureUnit(0, colorTex);
         }
-        if (normalTex) {
-            glBindTextureUnit(1, normalTex);
-        }
+        glBindTextureUnit(1, normalTex);
 
         // Draw normally
         glDrawElements(index_mode, prim.num_indices, GL_UNSIGNED_SHORT, 0);
