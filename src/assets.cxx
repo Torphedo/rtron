@@ -58,6 +58,7 @@ void cgltf_print_error(cgltf_result res) {
     LOG_MSG(error, "CGLTF error: %s\n", cgltf_err_messages[res]);
 }
 
+/// Upload a GLTF texture to the GPU
 gl_obj load_cgltf_texture(const cgltf_texture& tex, bool linearFilter) {
     const auto* image = tex.image;
     if (!image && tex.has_basisu) {
@@ -131,7 +132,24 @@ u16 load_attributes_cgltf(const cgltf_primitive& prim, vertex_attribute* attribu
     return running_offset;
 }
 
-bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, render_context& ctx) {
+/// Get the texture ID of a texture view, loading it if needed
+u32 context_load_texture(const cgltf_data* data, render_context& ctx, const cgltf_texture_view& texView) {
+    const cgltf_texture* tex = texView.texture;
+    const cgltf_image* image = tex->image;
+    if (!image && tex->has_basisu) {
+        image = tex->basisu_image;
+    }
+
+    const u32 idx = cgltf_image_index(data, image);
+    if (ctx.textures.count(idx) == 0) {
+        gl_obj glTex = load_cgltf_texture(*tex, false);
+        ctx.add_texture(idx, glTex);
+    }
+
+    return idx;
+}
+
+bool load_primitive_cgltf(const cgltf_data* data, const cgltf_primitive& prim, rtron::mesh& out_mesh, render_context& ctx) {
     const cgltf_material* mat = prim.material;
 
     // Compute vertex size by summing all attribute sizes
@@ -197,13 +215,11 @@ bool load_primitive_cgltf(const cgltf_primitive& prim, rtron::mesh& out_mesh, re
         const auto& normal = mat->normal_texture;
 
         if (base_color.texture) {
-            gl_obj tex = load_cgltf_texture(*base_color.texture, false);
-            vb.color_texture = ctx.add_texture(tex);
+            vb.color_texture = context_load_texture(data, ctx, base_color);
         }
 
         if (normal.texture) {
-            gl_obj normal_tex = load_cgltf_texture(*normal.texture, true);
-            vb.normal_texture = ctx.add_texture(normal_tex);
+            vb.normal_texture = context_load_texture(data, ctx, normal);
         }
     }
 
@@ -296,7 +312,7 @@ bool load_mesh_from_gltf(const char* path, std::list<rtron::mesh>& out, std::vec
         rtron::mesh& new_mesh = out.emplace_back();
         for (size_t p = 0; p < src_mesh.primitives_count; p++) {
             const cgltf_primitive& prim = src_mesh.primitives[p];
-            load_primitive_cgltf(prim, new_mesh, ctx);
+            load_primitive_cgltf(data, prim, new_mesh, ctx);
         }
 
         // Read inverse bind matrices from the skin

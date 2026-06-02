@@ -107,10 +107,9 @@ struct render_context {
     /// @param view Your camera transform
     void draw_plane(glm::vec3 origin, glm::vec2 extent, glm::vec3 normal, glm::vec3 color) noexcept;
 
-    u32 add_texture(gl_obj tex) {
+    u32 add_texture(u32 id, gl_obj tex) {
         if (tex != 0) {
-            const u32 id = cur_tex_id;
-            textures[cur_tex_id++] = tex;
+            textures[id] = tex;
             return id;
         }
         return 0;

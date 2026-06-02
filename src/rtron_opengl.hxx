@@ -26,8 +26,8 @@ namespace rtron {
         gl_obj vbo = 0;
         gl_obj vao = 0;
         gl_obj idxbuf = 0;
-        gl_obj color_texture = 0;
-        gl_obj normal_texture = 0;
+        u32 color_texture = 0;
+        u32 normal_texture = 0;
         u16 vertex_size = 0;
         u32 num_indices = 0;
         u16 joint_idx = 0;
