@@ -80,12 +80,6 @@ void rtron::main::render_scene(glm::mat4 portal_xform, bool depthOnly) {
     render_map(map, ctx.cam, ctx, portal_xform);
 }
 
-void rtron::main::render_scene_prepassed(glm::mat4 portal_xform, bool depthOnly) {
-    scope_timer finalTimer("renderFinalPass");
-    ctx.set_shader(ctx.diffuse_shader);
-    render_scene(portal_xform);
-}
-
 void rtron::main::render() {
     scope_timer overallTimer("renderAllPasses");
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
@@ -99,6 +93,7 @@ void rtron::main::render() {
         glDrawBuffer(GL_NONE); // Disable color output
         glReadBuffer(GL_NONE);
         ctx.set_shader(ctx.depth_only_shader);
+        ctx.upload_camera_state();
         render_scene(glm::identity<glm::mat4>(), true);
     }
 
@@ -152,10 +147,11 @@ void rtron::main::render() {
         persp_cam.near = cascade_depths[i];
         persp_cam.far = cascade_depths[i + 1];
 
-        const glm::vec3 center = frustum_center(persp_cam.proj_view());
+        const glm::mat4 projView = persp_cam.proj_view();
+        const glm::vec3 center = frustum_center(projView);
         const glm::vec3 lookTarget = center - light.normal;
         const glm::mat4 lightView = glm::lookAt(center, lookTarget, camera_up);
-        const glm::mat4 lightProj = ortho_frustum_bound(persp_cam.proj_view(), lightView);
+        const glm::mat4 lightProj = ortho_frustum_bound(projView, lightView);
 
         glUniformMatrix4fv(ctx.uniform_view, 1, GL_FALSE, (float*)&lightView);
         glUniformMatrix4fv(ctx.uniform_proj, 1, GL_FALSE, (float*)&lightProj);
@@ -178,6 +174,8 @@ void rtron::main::render() {
         glDepthMask(0);
         glDepthFunc(GL_LEQUAL);
         ctx.set_shader(ctx.diffuse_shader);
+        ctx.upload_camera_state();
+
         glUniformMatrix4fv(ctx.uniform_lightxform, SHADOW_CASCADES, GL_FALSE, (float*)&light_xforms);
         glUniform1fv(ctx.uniform_cascade_depths, SHADOW_CASCADES, cascade_depths);
         render_scene(glm::identity<glm::mat4>());

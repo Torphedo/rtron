@@ -169,6 +169,7 @@ void render_context::unbind() noexcept {
 }
 
 void render_context::upload_camera_state() noexcept {
+    scope_timer timer("uploadCameraState", true);
     const glm::mat4 projT = cam.proj_matrix();
     const glm::mat4 viewT = cam.view_matrix();
     const glm::vec3 facing = cam.facing();
@@ -195,8 +196,6 @@ void render_context::set_shader(gl_obj shader, bool force) noexcept {
     uniform_lightdir = glGetUniformLocation(active_shader, "lightdir");
     uniform_lightxform = glGetUniformLocation(active_shader, "lightxforms");
     uniform_cascade_depths = glGetUniformLocation(active_shader, "cascade_depths");
-
-    upload_camera_state();
 }
 void render_context::invoke_primitive_shader(gl_obj shader, u32 index_mode, glm::vec3 color, glm::mat4 model, u32 index_count) {
     ScopedShader temp(*this, shader);
