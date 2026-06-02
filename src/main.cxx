@@ -45,17 +45,32 @@ int main(int argc, char** argv) {
 
     glfwSwapInterval(1);
 
+    double frameTimes[20] = {};
+    u32 frameTimeIdx = 0;
+
     while (!glfwWindowShouldClose(state.ctx.window)) {
+        frameTimes[frameTimeIdx++] = global_timers["frameTimeSwap"];
+        frameTimeIdx %= ARRAY_SIZE(frameTimes);
+
+        double avg = 0;
+        for (double time : frameTimes) {
+            avg += time;
+        }
+        avg /= double(ARRAY_SIZE(frameTimes));
+        const double fps = 1.0 / avg;
+
+        char title[256] = {0};
+        sprintf(title, "RTRON9K %.0lfFPS [%ux%u]", fps, gl_width, gl_height);
+        glfwSetWindowTitle(state.ctx.window, title);
+
+        global_timers.clear();
+
         scope_timer swapTimer("frameTimeSwap");
         {
             scope_timer frameTimer("frameTimeNoSwap");
 
             {
                 scope_timer timer("updatePhase");
-                char title[256] = {0};
-                sprintf(title, "RenderTron 9000 [%ux%u]", gl_width, gl_height);
-                glfwSetWindowTitle(state.ctx.window, title);
-
                 glfwPollEvents();
                 action::input_begin_frame(state.ctx.window);
                 state.update();

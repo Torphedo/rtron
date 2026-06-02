@@ -43,7 +43,7 @@ render_context::render_context(u32 width, u32 height) noexcept {
         return;
     }
 
-    shadowmap_size = glm::roundPowerOfTwo(width) * 2;
+    shadowmap_size = glm::roundPowerOfTwo(width);
     LOG_MSG(debug, "Framebuffer width = %d, using a shadow map size of %d\n", width, shadowmap_size);
     shadowmap_depth.setup(shadowmap_size * SHADOW_CASCADES, shadowmap_size, false);
 
