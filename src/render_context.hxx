@@ -13,6 +13,7 @@ struct render_context {
     // Whether the viewport has been set up and can be rendered to.
     bool initialized = false;
     GLFWwindow* window = nullptr;
+    framebuffer main_target;
     framebuffer shadowmap_depth;
     u32 shadowmap_size = 0;
 
@@ -33,6 +34,7 @@ struct render_context {
     gl_obj diffuse_shader = 0;
     gl_obj depth_only_shader = 0;
     gl_obj uv_shader = 0;
+    gl_obj fxaa_shader = 0;
 
     // Primitive rendering shaders
     gl_obj cube_shader;

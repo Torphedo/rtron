@@ -5,6 +5,7 @@
 #include "rtron_opengl.hxx"
 #include "action/action.hxx"
 #include "brushmap/brushmap_file.hxx"
+#include "window_bootstrap.hxx"
 
 namespace rtron {
     struct main {

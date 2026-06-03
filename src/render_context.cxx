@@ -24,6 +24,8 @@
 #include "shaders/solid.frag.h"
 #include "shaders/depth_only.frag.h"
 #include "shaders/depth_only.vert.h"
+#include "shaders/fullscreenTri.vert.h"
+#include "shaders/fxaa.frag.h"
 
 using namespace action;
 
@@ -46,6 +48,7 @@ render_context::render_context(u32 width, u32 height) noexcept {
     shadowmap_size = glm::roundPowerOfTwo(width);
     LOG_MSG(debug, "Framebuffer width = %d, using a shadow map size of %d\n", width, shadowmap_size);
     shadowmap_depth.setup(shadowmap_size * SHADOW_CASCADES, shadowmap_size, false);
+    main_target.setup(width, height, true);
 
     glEnable(GL_BLEND);
     if (!shader_compile_link(diffuse_shader, generic_vert, diffuse_frag, "diffuse")) {
@@ -58,6 +61,9 @@ render_context::render_context(u32 width, u32 height) noexcept {
         return;
     }
     if (!shader_compile_link(outline_shader, outline_vert, outline_frag, "outline")) {
+        return;
+    }
+    if (!shader_compile_link(fxaa_shader, fullscreen_tri_vert, fxaa_frag, "FXAA")) {
         return;
     }
 
@@ -91,6 +97,12 @@ void render_context::update(GLFWwindow* window) noexcept {
     const scope_timer draw_timer("viewportUpdate");
     if (!initialized) {
         return;
+    }
+
+    // Resize framebuffer as needed
+    if (gl_width != main_target.width || gl_height != main_target.height) {
+        main_target.destroy();
+        main_target.setup(gl_width, gl_height);
     }
 
     // Update delta time and our last 2 frame times

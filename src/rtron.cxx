@@ -1,6 +1,7 @@
 #include "rtron.hxx"
 #include "util/scope_timer.hxx"
 #include "util/math.hxx"
+#include "window_bootstrap.hxx"
 #include <glm/gtx/quaternion.hpp>
 
 void rtron::main::register_binds() {
@@ -82,6 +83,12 @@ void rtron::main::render_scene(glm::mat4 portal_xform, bool depthOnly) {
 
 void rtron::main::render() {
     scope_timer overallTimer("renderAllPasses");
+    static const bool doFXAA = 1;
+
+    if (doFXAA) {
+        ctx.main_target.bind();
+    }
+
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     static const u8 MASK_ENTRANCE = 0xFF;
     static const u8 MASK_EXIT = 0x7F;
@@ -90,8 +97,6 @@ void rtron::main::render() {
     {
         scope_timer timer("renderDepthPrePass");
         glColorMask(0, 0, 0, 0);
-        glDrawBuffer(GL_NONE); // Disable color output
-        glReadBuffer(GL_NONE);
         ctx.set_shader(ctx.depth_only_shader);
         ctx.upload_camera_state();
         render_scene(glm::identity<glm::mat4>(), true);
@@ -117,6 +122,9 @@ void rtron::main::render() {
         }
         portal_stop_stenciling();
         glDisable(GL_STENCIL_TEST);
+    }
+    if (doFXAA) {
+        ctx.main_target.unbind();
     }
 
     // Render shadow map
@@ -164,10 +172,11 @@ void rtron::main::render() {
     ctx.shadowmap_depth.unbind();
 
     // Draw the scene normally
+    if (doFXAA) {
+        ctx.main_target.bind();
+    }
     {
         glDisable(GL_STENCIL_TEST);
-        glDrawBuffer(GL_BACK); // Enable color output for final render
-        glReadBuffer(GL_BACK);
 
         // Final render, now with 0 overdraw
         glColorMask(1, 1, 1, 1);
@@ -203,4 +212,20 @@ void rtron::main::render() {
         render_scene(portal_xform);
     }
     glDisable(GL_STENCIL_TEST);
+    if (doFXAA) {
+        ctx.main_target.unbind();
+    }
+
+    if (doFXAA) {
+        glDisable(GL_DEPTH_TEST);
+        glUseProgram(ctx.fxaa_shader);
+        glBindVertexArray(ctx.primitive_vao);
+        glBindTextureUnit(0, ctx.main_target.color_tex);
+        glBindTextureUnit(1, ctx.main_target.depth_tex);
+        glUniform2f(glGetUniformLocation(ctx.fxaa_shader, "screenSize"), gl_width, gl_height);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+        glBindVertexArray(0);
+        glUseProgram(0);
+        glEnable(GL_DEPTH_TEST);
+    }
 }

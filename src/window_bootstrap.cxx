@@ -26,7 +26,7 @@ GLFWwindow* startUp(int width, int height, bool debug) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, debug);
-    glfwWindowHint(GLFW_SAMPLES, 4); // 4-sample MSAA
+    // glfwWindowHint(GLFW_SAMPLES, 4); // 4-sample MSAA
 
     // Create a window
     GLFWwindow* window = glfwCreateWindow(width, height, "RenderTron 9000", NULL, NULL);
@@ -52,7 +52,7 @@ GLFWwindow* startUp(int width, int height, bool debug) {
     glViewport(0, 0, gl_width, gl_height);
     glEnable(GL_CULL_FACE);
     glEnable(GL_DEPTH_TEST);
-    glEnable(GL_MULTISAMPLE); // Enable MSAA
+    // glEnable(GL_MULTISAMPLE); // Enable MSAA
 
     return window;
 }
