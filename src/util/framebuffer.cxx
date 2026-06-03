@@ -51,7 +51,7 @@ bool framebuffer::setup(u16 new_width, u16 new_height, bool use_color) noexcept 
     }
 
     // Setup backing depth texture for framebuffer
-    glTextureStorage2D(depth_tex, 1, GL_DEPTH_COMPONENT16, new_width, new_height);
+    glTextureStorage2D(depth_tex, 1, GL_DEPTH24_STENCIL8, new_width, new_height);
     // Disable mipmaps
     glTextureParameteri(depth_tex, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTextureParameteri(depth_tex, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -65,7 +65,7 @@ bool framebuffer::setup(u16 new_width, u16 new_height, bool use_color) noexcept 
     if (use_color) {
         glNamedFramebufferTexture(fbo, GL_COLOR_ATTACHMENT0, color_tex, 0);
     }
-    glNamedFramebufferTexture(fbo, GL_DEPTH_ATTACHMENT, depth_tex, 0);
+    glNamedFramebufferTexture(fbo, GL_DEPTH_STENCIL_ATTACHMENT, depth_tex, 0);
     // Enable depth testing for this framebuffer since we set up a depth buffer
     glEnable(GL_DEPTH_TEST);
 
