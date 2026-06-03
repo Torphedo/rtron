@@ -1,4 +1,4 @@
-const char* fxaa_frag = R"(
+const char* antialias_frag = R"(
 #version 330 core
 #extension GL_ARB_shading_language_420pack: require
 out vec4 fragment_rgba;
@@ -110,7 +110,7 @@ void main() {
 
     float lumaRange = lumaMax - lumaMin;
 
-    bool tooDark = (lumaRange < LUMA_MIN_AA);
+    bool tooDark = (lumaMax < LUMA_MIN_AA);
     bool notAnEdge = (lumaRange < LUMA_EDGE_MIN);
     if (tooDark || notAnEdge) {
         fragment_rgba = vec4(colorCenter, 1.0);

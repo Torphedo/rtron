@@ -25,7 +25,7 @@
 #include "shaders/depth_only.frag.h"
 #include "shaders/depth_only.vert.h"
 #include "shaders/fullscreenTri.vert.h"
-#include "shaders/fxaa.frag.h"
+#include "shaders/antialias.frag.h"
 
 using namespace action;
 
@@ -63,7 +63,7 @@ render_context::render_context(u32 width, u32 height) noexcept {
     if (!shader_compile_link(outline_shader, outline_vert, outline_frag, "outline")) {
         return;
     }
-    if (!shader_compile_link(fxaa_shader, fullscreen_tri_vert, fxaa_frag, "FXAA")) {
+    if (!shader_compile_link(fxaa_shader, fullscreen_tri_vert, antialias_frag, "antialiasing")) {
         return;
     }
 
