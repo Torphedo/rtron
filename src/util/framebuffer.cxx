@@ -19,7 +19,7 @@ void framebuffer::unbind() const noexcept {
     }
 }
 
-bool framebuffer::setup(u16 new_width, u16 new_height, bool use_color) noexcept {
+bool framebuffer::setup(u16 new_width, u16 new_height, bool use_color, bool use_depth_stencil) noexcept {
     // Setup the OpenGL objects we'll need
     glCreateFramebuffers(1, &fbo);
     if (fbo == 0) {
@@ -48,26 +48,29 @@ bool framebuffer::setup(u16 new_width, u16 new_height, bool use_color) noexcept 
         glTextureStorage2D(color_tex, 1, GL_RGBA8, new_width, new_height);
         // We only really care about the downscale filter
         glTextureParameteri(color_tex, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    }
 
-    // Setup backing depth texture for framebuffer
-    glTextureStorage2D(depth_tex, 1, GL_DEPTH24_STENCIL8, new_width, new_height);
-    // Disable mipmaps
-    glTextureParameteri(depth_tex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTextureParameteri(depth_tex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-    glTextureParameteri(depth_tex, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-    glTextureParameteri(depth_tex, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-    const float bordercolor[] = { 0.0f, 0.0f, 0.0f, 0.0f };
-    glTextureParameterfv(depth_tex, GL_TEXTURE_BORDER_COLOR, bordercolor);
-
-    // Actually attach texture to the framebuffer
-    if (use_color) {
+        // Actually attach texture to the framebuffer
         glNamedFramebufferTexture(fbo, GL_COLOR_ATTACHMENT0, color_tex, 0);
     }
-    glNamedFramebufferTexture(fbo, GL_DEPTH_STENCIL_ATTACHMENT, depth_tex, 0);
-    // Enable depth testing for this framebuffer since we set up a depth buffer
-    glEnable(GL_DEPTH_TEST);
+
+    if (use_depth_stencil) {
+        // Setup backing depth texture for framebuffer
+        glTextureStorage2D(depth_tex, 1, GL_DEPTH24_STENCIL8, new_width, new_height);
+        // Disable mipmaps
+        glTextureParameteri(depth_tex, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTextureParameteri(depth_tex, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+        glTextureParameteri(depth_tex, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+        glTextureParameteri(depth_tex, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+        const float bordercolor[] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        glTextureParameterfv(depth_tex, GL_TEXTURE_BORDER_COLOR, bordercolor);
+
+        // Actually attach texture to the framebuffer
+        glNamedFramebufferTexture(fbo, GL_DEPTH_STENCIL_ATTACHMENT, depth_tex, 0);
+
+        // Enable depth testing for this framebuffer since we set up a depth buffer
+        glEnable(GL_DEPTH_TEST);
+    }
 
     if (glCheckNamedFramebufferStatus(fbo, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
         // uh oh...
