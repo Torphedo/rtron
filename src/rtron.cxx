@@ -85,57 +85,16 @@ void rtron::main::render() {
     scope_timer overallTimer("renderAllPasses");
     static const bool doFXAA = 1;
 
-    if (doFXAA) {
-        ctx.main_target.bind();
-    }
-
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-    static const u8 MASK_ENTRANCE = 0xFF;
-    static const u8 MASK_EXIT = 0x7F;
-
-    // Depth pre-pass
-    {
-        scope_timer timer("renderDepthPrePass");
-        glColorMask(0, 0, 0, 0);
-        ctx.set_shader(ctx.depth_only_shader);
-        ctx.upload_camera_state();
-        render_scene(glm::identity<glm::mat4>(), true);
-    }
-
-    // Add portal quads to the depth & stencil buffer
-    {
-        scope_timer timer("renderPortalStencilingPass");
-        glEnable(GL_STENCIL_TEST);
-        portal_start_stenciling();
-        const glm::mat4 proj = ctx.cam.proj_matrix();
-        const glm::mat4 view = ctx.cam.view_matrix();
-        for (const portaldef &portal: map.portals) {
-            const portal_endpoint& source = portal.source;
-            const portal_endpoint& target = portal.target;
-            const glm::vec3 color(0, 0, 0);
-
-            glStencilFunc(GL_ALWAYS, MASK_ENTRANCE, 0xFF);
-            ctx.draw_plane(source.pos, portal.extent, source.normal, color);
-
-            glStencilFunc(GL_ALWAYS, MASK_EXIT, 0xFF);
-            ctx.draw_plane(target.pos, portal.extent, target.normal, color);
-        }
-        portal_stop_stenciling();
-        glDisable(GL_STENCIL_TEST);
-    }
-    if (doFXAA) {
-        ctx.main_target.unbind();
-    }
-
-    // Render shadow map
     brush_light light;
     if (!map.lights.empty()) {
         light = map.lights[0];
     }
     light.normal = glm::normalize(glm::vec3(2.10710, 12.50710, 1.0));
+    // light.normal = glm::vec3(0.70710, 0.70710, 0.70710);
     light.pos = glm::vec3(10, 70, 0);
 
     // Shadow mapping pass
+    ctx.set_shader(ctx.depth_only_shader);
     ctx.shadowmap_depth.clearDepth(1.0);
     camera persp_cam = ctx.cam;
     const float depthRange = (persp_cam.far - persp_cam.near);
@@ -168,16 +127,47 @@ void rtron::main::render() {
         light_xforms[i] = lightProj * lightView;
         render_scene(glm::identity<glm::mat4>(), true);
     }
-
     ctx.shadowmap_depth.unbind();
 
-    // Draw the scene normally
+
     if (doFXAA) {
         ctx.main_target.bind();
     }
-    {
-        glDisable(GL_STENCIL_TEST);
 
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+    static const u8 MASK_ENTRANCE = 0xFF;
+    static const u8 MASK_EXIT = 0x7F;
+
+    // Depth pre-pass
+    {
+        scope_timer timer("renderDepthPrePass");
+        glColorMask(0, 0, 0, 0);
+        ctx.upload_camera_state();
+        render_scene(glm::identity<glm::mat4>(), true);
+    }
+
+    // Add portal quads to the depth & stencil buffer
+    {
+        scope_timer timer("renderPortalStencilingPass");
+        glEnable(GL_STENCIL_TEST);
+        glStencilFunc(GL_ALWAYS, 0xFF, 0xFF);
+        glStencilOp(GL_ZERO, GL_KEEP, GL_REPLACE);
+        for (const portaldef &portal : map.portals) {
+            const portal_endpoint& source = portal.source;
+            const portal_endpoint& target = portal.target;
+            const glm::vec3 color(0, 0, 0);
+
+            glStencilFunc(GL_ALWAYS, MASK_ENTRANCE, 0xFF);
+            ctx.draw_plane(source.pos, portal.extent, source.normal, color);
+
+            glStencilFunc(GL_ALWAYS, MASK_EXIT, 0xFF);
+            ctx.draw_plane(target.pos, portal.extent, target.normal, color);
+        }
+        glDisable(GL_STENCIL_TEST);
+    }
+
+    // Draw the scene normally
+    {
         // Final render, now with 0 overdraw
         glColorMask(1, 1, 1, 1);
         glDepthMask(0);

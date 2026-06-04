@@ -3,7 +3,6 @@ const char* antialias_frag = R"(
 #extension GL_ARB_shading_language_420pack: require
 out vec4 fragment_rgba;
 layout(binding = 0) uniform sampler2D framebuffer;
-layout(binding = 1) uniform sampler2D Zbuf;
 uniform vec2 screenSize;
 
 float rgb2luma(vec3 rgb){
@@ -12,10 +11,6 @@ float rgb2luma(vec3 rgb){
 
 vec3 getRGB(vec2 uv) {
     return texture(framebuffer, uv).rgb;
-}
-
-float getDepth(vec2 uv) {
-    return texture(Zbuf, uv).r;
 }
 
 float getLuma(vec2 uv) {

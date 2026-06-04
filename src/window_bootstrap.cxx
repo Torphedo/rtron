@@ -52,7 +52,7 @@ GLFWwindow* startUp(int width, int height, bool debug) {
     glViewport(0, 0, gl_width, gl_height);
     glEnable(GL_CULL_FACE);
     glEnable(GL_DEPTH_TEST);
-    // glEnable(GL_MULTISAMPLE); // Enable MSAA
+    glDisable(GL_MULTISAMPLE); // Disable MSAA
 
     return window;
 }

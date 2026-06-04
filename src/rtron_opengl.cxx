@@ -114,8 +114,6 @@ void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instan
             glCullFace(GL_BACK);
         }
     }
-
-    glBindVertexArray(0);
 }
 
 void rtron::mesh::destroy() noexcept {

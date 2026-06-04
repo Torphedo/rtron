@@ -210,7 +210,7 @@ void render_context::set_shader(gl_obj shader, bool force) noexcept {
     uniform_cascade_depths = glGetUniformLocation(active_shader, "cascade_depths");
 }
 void render_context::invoke_primitive_shader(gl_obj shader, u32 index_mode, glm::vec3 color, glm::mat4 model, u32 index_count) {
-    ScopedShader temp(*this, shader);
+    set_shader(shader);
     upload_camera_state();
 
     // We render with a blank VAO, then the shader uses the vertex ID to render
