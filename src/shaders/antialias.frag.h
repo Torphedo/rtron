@@ -3,7 +3,7 @@ const char* antialias_frag = R"(
 #extension GL_ARB_shading_language_420pack: require
 out vec4 fragment_rgba;
 layout(binding = 0) uniform sampler2D framebuffer;
-uniform vec2 screenSize;
+uniform vec2 invScreenSize;
 
 float rgb2luma(vec3 rgb){
     return sqrt(dot(rgb, vec3(0.299, 0.587, 0.114)));
@@ -74,27 +74,23 @@ float calcHorizontal(float[9] lumas) {
 }
 
 void main() {
-    vec2 uv = gl_FragCoord.xy / screenSize;
-    vec2 pixelStep = vec2(1) / screenSize;
+    vec2 uv = gl_FragCoord.xy * invScreenSize;
+    vec2 pixelStep = invScreenSize;
 
 #if TOGGLE_SPLIT
-    if (gl_FragCoord.x / screenSize.x < 0.5) {
-        fragment_rgba = vec4(getRGB(uv), 1);
+    if (gl_FragCoord.x invScreenSize.x < 0.5) {
+        fragment_rgba = texture(framebuffer, uv);
         return;
     }
 #endif
 
     float lumas[SAMPLE_AREA];
-    for (int x = -1; x <= 1; x++) {
-        for (int y = -1; y <= 1; y++) {
+    for (int x = 0; x <= 2; x++) {
+        for (int y = 0; y <= 2; y++) {
             vec2 d = uvDiff(uv, vec2(x, y), pixelStep);
-            int idx = coordTo1D(x + 1, y + 1);
-            lumas[idx] = getLuma(d);
+            lumas[coordTo1D(x, y)] = getLuma(d);
         }
     }
-
-    vec3 colorCenter = getRGB(uv);
-    float lumaCenter = rgb2luma(colorCenter);
 
     float lumaMax = lumas[CENTER];
     float lumaMin = lumas[CENTER];
@@ -108,7 +104,7 @@ void main() {
     bool tooDark = (lumaMax < LUMA_MIN_AA);
     bool notAnEdge = (lumaRange < LUMA_EDGE_MIN);
     if (tooDark || notAnEdge) {
-        fragment_rgba = vec4(colorCenter, 1.0);
+        fragment_rgba = vec4(getRGB(uv), 1.0);
 #if VISUALIZE_BLUR_ONLY
         fragment_rgba = vec4(0.0, 0, 0, 1.0);
 #endif
@@ -119,6 +115,7 @@ void main() {
     float verticalScore = calcVertical(lumas);
     bool horizontal = (horizontalScore >= verticalScore);
 
+#if 0
     // Luma values "up" and "down" in the direction orthogonal to the edge
     float orthoDown = (horizontal) ? lumas[DOWN] : lumas[LEFT];
     float orthoUp = (horizontal) ? lumas[UP] : lumas[RIGHT];
@@ -143,6 +140,7 @@ void main() {
     } else {
         uv.x += uvStep.x * 0.5;
     }
+#endif
 
 
 #if VISUALIZE_EDGE_DIR
@@ -163,7 +161,7 @@ void main() {
             color += getRGB(d);
         }
     }
-    color /= SAMPLE_DIM;
+    color *= 1.0 / SAMPLE_DIM;
 
     fragment_rgba = vec4(color.rgb, 1.0);
 }

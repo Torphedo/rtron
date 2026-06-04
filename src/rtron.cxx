@@ -184,24 +184,26 @@ void rtron::main::render() {
 
     // Draw portal contents
     scope_timer timer("renderWorldPortalPass");
-    glEnable(GL_STENCIL_TEST);
-    glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
-    for (const portaldef& portal : map.portals) {
-        // Fill the stencil buffer where the portal plane is
-        const portal_endpoint& source = portal.source;
-        const portal_endpoint& target = portal.target;
+    if (!map.portals.empty()) {
+        glEnable(GL_STENCIL_TEST);
+        glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+        for (const portaldef &portal: map.portals) {
+            // Fill the stencil buffer where the portal plane is
+            const portal_endpoint &source = portal.source;
+            const portal_endpoint &target = portal.target;
 
-        // Only draw in the area filled by the portal plane
-        glClear(GL_DEPTH_BUFFER_BIT);
-        glStencilFunc(GL_EQUAL, MASK_ENTRANCE, 0xFF);
-        glm::mat4 portal_xform = calc_portal_xform(source, target);
-        render_scene(portal_xform);
+            // Only draw in the area filled by the portal plane
+            glClear(GL_DEPTH_BUFFER_BIT);
+            glStencilFunc(GL_EQUAL, MASK_ENTRANCE, 0xFF);
+            glm::mat4 portal_xform = calc_portal_xform(source, target);
+            render_scene(portal_xform);
 
-        glStencilFunc(GL_EQUAL, MASK_EXIT, 0xFF);
-        portal_xform = calc_portal_xform(target, source);
-        render_scene(portal_xform);
+            glStencilFunc(GL_EQUAL, MASK_EXIT, 0xFF);
+            portal_xform = calc_portal_xform(target, source);
+            render_scene(portal_xform);
+        }
+        glDisable(GL_STENCIL_TEST);
     }
-    glDisable(GL_STENCIL_TEST);
     if (doFXAA) {
         ctx.main_target.unbind();
     }
@@ -212,10 +214,8 @@ void rtron::main::render() {
         glBindVertexArray(ctx.primitive_vao);
         glBindTextureUnit(0, ctx.main_target.color_tex);
         glBindTextureUnit(1, ctx.main_target.depth_tex);
-        glUniform2f(glGetUniformLocation(ctx.fxaa_shader, "screenSize"), gl_width, gl_height);
+        glUniform2f(glGetUniformLocation(ctx.fxaa_shader, "invScreenSize"), 1.0f / gl_width, 1.0f / gl_height);
         glDrawArrays(GL_TRIANGLES, 0, 3);
-        glBindVertexArray(0);
-        glUseProgram(0);
         glEnable(GL_DEPTH_TEST);
     }
 }
