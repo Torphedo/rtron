@@ -147,26 +147,24 @@ void rtron::main::render() {
     }
 
     // Add portal quads to the depth & stencil buffer
-    {
-        if (!map.portals.empty()) {
-            scope_timer timer("renderPortalStencilingPass");
-            glEnable(GL_STENCIL_TEST);
-            glStencilFunc(GL_ALWAYS, 0xFF, 0xFF);
-            glStencilOp(GL_ZERO, GL_KEEP, GL_REPLACE);
-            ctx.set_shader(ctx.plane_depth_shader);
-            for (const portaldef &portal : map.portals) {
-                const portal_endpoint& source = portal.source;
-                const portal_endpoint& target = portal.target;
-                const glm::vec3 color(0, 0, 0);
+    if (!map.portals.empty()) {
+        scope_timer timer("renderPortalStencilingPass");
+        glEnable(GL_STENCIL_TEST);
+        glStencilFunc(GL_ALWAYS, 0xFF, 0xFF);
+        glStencilOp(GL_ZERO, GL_KEEP, GL_REPLACE);
+        ctx.set_shader(ctx.plane_depth_shader);
+        for (const portaldef &portal : map.portals) {
+            const portal_endpoint& source = portal.source;
+            const portal_endpoint& target = portal.target;
+            const glm::vec3 color(0, 0, 0);
 
-                glStencilFunc(GL_ALWAYS, MASK_ENTRANCE, 0xFF);
-                ctx.draw_plane(source.pos, portal.extent, source.normal, color);
+            glStencilFunc(GL_ALWAYS, MASK_ENTRANCE, 0xFF);
+            ctx.draw_plane(source.pos, portal.extent, source.normal, color);
 
-                glStencilFunc(GL_ALWAYS, MASK_EXIT, 0xFF);
-                ctx.draw_plane(target.pos, portal.extent, target.normal, color);
-            }
-            glDisable(GL_STENCIL_TEST);
+            glStencilFunc(GL_ALWAYS, MASK_EXIT, 0xFF);
+            ctx.draw_plane(target.pos, portal.extent, target.normal, color);
         }
+        glDisable(GL_STENCIL_TEST);
     }
 
     // Draw the scene normally
@@ -184,8 +182,8 @@ void rtron::main::render() {
 
 
     // Draw portal contents
-    scope_timer timer("renderWorldPortalPass");
     if (!map.portals.empty()) {
+        scope_timer timer("renderWorldPortalPass");
         glEnable(GL_STENCIL_TEST);
         glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
         for (const portaldef &portal: map.portals) {
