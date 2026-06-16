@@ -21,6 +21,7 @@ void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm
         } else {
             glBindTextureUnit(0, mat.albedo);
             glBindTextureUnit(1, mat.normal);
+            glBindTextureUnit(2, ctx.shadowmap_depth.depth_tex);
 
             ctx.draw_cube(brush.origin, brush.extent, brush.rotation, mat.color);
             glBindTextureUnit(0, 0);

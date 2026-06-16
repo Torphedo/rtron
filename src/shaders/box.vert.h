@@ -51,10 +51,6 @@ Vertex cubeVert(int i) {
     return verts[indices[i]];
 }
 
-out vec3 normal;
-out mat3 TBN;
-out vec2 uv;
-
 out VS_OUT {
     vec2 texcoord;
     vec3 normal;
@@ -64,12 +60,17 @@ out VS_OUT {
 }vs_out;
 void main() {
     Vertex v = cubeVert(gl_VertexID);
-    vec4 viewPos = viewT * modelT * vec4(v.pos, 1.0);
-    gl_Position = projT * viewPos;
+    vec4 total_pos = vec4(v.pos, 1.0);
 
-    vs_out.view_depth = viewPos.z;
     vs_out.normal = v.normal;
     vs_out.texcoord = v.uv;
+
+    vec4 viewPos = viewT * modelT * total_pos;
+    gl_Position = projT * viewPos;
+
+    vs_out.lightspace_pos = modelT * total_pos;
+    vs_out.view_depth = abs(viewPos.z);
+
     vec3 bitangent = cross(v.normal, v.tangent);
     vs_out.TBN = (mat3(v.tangent, bitangent, v.normal));
 }
