@@ -156,7 +156,7 @@ void rtron::mesh_instance::render(render_context& ctx, glm::mat4 portal_xform, b
         glUniformMatrix4fv(ctx.uniform_model, 1, GL_FALSE, (float*)&modelT);
 
         glBindTextureUnit(0, colorTex);
-        if (!depthOnly) {
+        if (normalTex && !depthOnly) {
             glBindTextureUnit(1, normalTex);
         }
 
