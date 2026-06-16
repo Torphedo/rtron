@@ -58,6 +58,7 @@ out VS_OUT {
     vec4 lightspace_pos;
     float view_depth;
 }vs_out;
+
 void main() {
     Vertex v = cubeVert(gl_VertexID);
     vec4 total_pos = vec4(v.pos, 1.0);

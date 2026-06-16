@@ -21,7 +21,6 @@
 #include "shaders/outline.frag.h"
 #include "shaders/box.vert.h"
 #include "shaders/plane.vert.h"
-#include "shaders/solid.frag.h"
 #include "shaders/depth_only.frag.h"
 #include "shaders/depth_only.vert.h"
 #include "shaders/fullscreenTri.vert.h"
@@ -71,7 +70,7 @@ render_context::render_context(u32 width, u32 height) noexcept {
     if (!shader_compile_link(cube_shader, box_vert, diffuse_frag, "solid box")) {
         return;
     }
-    if (!shader_compile_link(plane_shader, plane_vert, solid_frag, "solid plane")) {
+    if (!shader_compile_link(plane_shader, plane_vert, diffuse_frag, "solid plane")) {
         return;
     }
 
@@ -191,7 +190,6 @@ void render_context::upload_camera_state() noexcept {
     glUniformMatrix4fv(uniform_proj, 1, GL_FALSE, (float*)&projT);
     glUniformMatrix4fv(uniform_view, 1, GL_FALSE, (float*)&viewT);
     uniforms.cam_dir = glm::vec4(facing, 0);
-    upload_ubo();
 }
 
 void render_context::upload_ubo() noexcept {

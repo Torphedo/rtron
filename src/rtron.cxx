@@ -65,7 +65,6 @@ void rtron::main::update() {
 }
 
 void rtron::main::render_scene(glm::mat4 portal_xform, bool depthOnly) {
-    ctx.upload_ubo();
     glBindTextureUnit(2, ctx.shadowmap_depth.depth_tex);
     for (rtron::mesh_instance& inst : instances) {
         inst.render(ctx, portal_xform, depthOnly);
@@ -172,6 +171,7 @@ void rtron::main::render() {
         glDepthFunc(GL_LEQUAL);
         ctx.set_shader(ctx.diffuse_shader);
         ctx.upload_camera_state();
+        ctx.upload_ubo();
 
         render_scene(glm::identity<glm::mat4>());
         glDepthMask(1);

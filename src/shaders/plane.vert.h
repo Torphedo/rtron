@@ -3,8 +3,14 @@ const char* plane_vert = R"(
 uniform mat4 projT;
 uniform mat4 viewT;
 uniform mat4 modelT;
-uniform vec3 cam_dir;
-out vec3 normal;
+
+out VS_OUT {
+    vec2 texcoord;
+    vec3 normal;
+    mat3 TBN;
+    vec4 lightspace_pos;
+    float view_depth;
+}vs_out;
 
 vec3 planeVertex(int i) {
     const int indices[4] = int[](
@@ -21,6 +27,6 @@ vec3 planeVertex(int i) {
 
 void main() {
     gl_Position = projT * viewT * modelT * vec4(planeVertex(gl_VertexID), 1.0);
-    normal = cam_dir;
+    vs_out.normal = (modelT * vec4(0, 0, 1, 1)).xyz;
 }
 )";
