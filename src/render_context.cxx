@@ -68,7 +68,7 @@ render_context::render_context(u32 width, u32 height) noexcept {
     }
 
     glCreateVertexArrays(1, &primitive_vao);
-    if (!shader_compile_link(cube_shader, box_vert, solid_frag, "solid box")) {
+    if (!shader_compile_link(cube_shader, box_vert, diffuse_frag, "solid box")) {
         return;
     }
     if (!shader_compile_link(plane_shader, plane_vert, solid_frag, "solid plane")) {
@@ -217,6 +217,7 @@ void render_context::invoke_primitive_shader(gl_obj shader, u32 index_mode, glm:
     // hardcoded vertices for a specific primitive.
     glBindVertexArray(primitive_vao);
     glUniform3f(uniform_color, color.r, color.g, color.b);
+    glUniform3f(uniform_lightdir, 0.70710, 0.70710, 0.70710);
     glUniformMatrix4fv(uniform_model, 1, GL_FALSE, (float*)&model);
     glDrawArrays(index_mode, 0, index_count);
 }

@@ -19,13 +19,11 @@ void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm
         if (mat.type == MATERIAL_COLOR) {
             ctx.draw_cube(brush.origin, brush.extent, brush.rotation, mat.color);
         } else {
-            glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, mat.albedo);
-            glActiveTexture(GL_TEXTURE1);
-            glBindTexture(GL_TEXTURE_2D, mat.normal);
+            glBindTextureUnit(0, mat.albedo);
+            glBindTextureUnit(1, mat.normal);
 
             ctx.draw_cube(brush.origin, brush.extent, brush.rotation, mat.color);
-            glBindTexture(GL_TEXTURE_2D, 0);
+            glBindTextureUnit(0, 0);
         }
     }
     glBindVertexArray(0);
