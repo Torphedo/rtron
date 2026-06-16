@@ -65,15 +65,7 @@ void rtron::main::update() {
 }
 
 void rtron::main::render_scene(glm::mat4 portal_xform, bool depthOnly) {
-    brush_light light;
-    if (!map.lights.empty()) {
-        light = map.lights[0];
-    }
-    light.normal = glm::vec3(0.70710, 0.70710, 0.70710);
-    light.pos = -light.pos;
-
-    glUniform3f(ctx.uniform_lightpos, light.pos.x, light.pos.y, light.pos.z);
-    glUniform3f(ctx.uniform_lightdir, light.normal.x, light.normal.y, light.normal.z);
+    ctx.upload_ubo();
     glBindTextureUnit(2, ctx.shadowmap_depth.depth_tex);
     for (rtron::mesh_instance& inst : instances) {
         inst.render(ctx, portal_xform, depthOnly);
@@ -93,6 +85,12 @@ void rtron::main::render() {
     // light.normal = glm::vec3(0.70710, 0.70710, 0.70710);
     light.pos = glm::vec3(10, 70, 0);
 
+    light.normal = glm::vec3(0.70710, 0.70710, 0.70710);
+    light.pos = -light.pos;
+
+    ctx.uniforms.lightpos = glm::vec4(light.pos, 0);
+    ctx.uniforms.lightdir = glm::vec4(light.normal, 0);
+
     // Shadow mapping pass
     ctx.set_shader(ctx.depth_only_shader);
     ctx.shadowmap_depth.clearDepth(1.0);
@@ -102,17 +100,16 @@ void rtron::main::render() {
     const float minNear = persp_cam.near;
 
     ctx.shadowmap_depth.bind();
-    glm::mat4 light_xforms[SHADOW_CASCADES];
-    float cascade_depths[SHADOW_CASCADES + 1] = {minNear};
+    ctx.uniforms.cascade_depths[0] = minNear;
 
-    for (u32 i = 1; i < ARRAY_SIZE(cascade_depths); i++) {
+    for (u32 i = 1; i < ARRAY_SIZE(ctx.uniforms.cascade_depths); i++) {
         const float linear = i * (1.0f / SHADOW_CASCADES);
-        cascade_depths[i] = depthRange * pow(linear, 1.4);
+        ctx.uniforms.cascade_depths[i] = depthRange * pow(linear, 1.4);
     }
 
-    for (u32 i = 0; i < SHADOW_CASCADES; i++) {
-        persp_cam.near = cascade_depths[i];
-        persp_cam.far = cascade_depths[i + 1];
+    for (u32 i = 0; i < ARRAY_SIZE(ctx.uniforms.lightxforms); i++) {
+        persp_cam.near = ctx.uniforms.cascade_depths[i];
+        persp_cam.far = ctx.uniforms.cascade_depths[i + 1];
 
         const glm::mat4 projView = persp_cam.proj_view();
         const glm::vec3 center = frustum_center(projView);
@@ -124,7 +121,8 @@ void rtron::main::render() {
         glUniformMatrix4fv(ctx.uniform_proj, 1, GL_FALSE, (float*)&lightProj);
 
         glViewport(i * ctx.shadowmap_size, 0, ctx.shadowmap_size, ctx.shadowmap_size);
-        light_xforms[i] = lightProj * lightView;
+        ctx.uniforms.lightxforms[i] = lightProj * lightView;
+
         render_scene(glm::identity<glm::mat4>(), true);
     }
     ctx.shadowmap_depth.unbind();
@@ -175,8 +173,6 @@ void rtron::main::render() {
         ctx.set_shader(ctx.diffuse_shader);
         ctx.upload_camera_state();
 
-        glUniformMatrix4fv(ctx.uniform_lightxform, SHADOW_CASCADES, GL_FALSE, (float*)&light_xforms);
-        glUniform1fv(ctx.uniform_cascade_depths, SHADOW_CASCADES, cascade_depths);
         render_scene(glm::identity<glm::mat4>());
         glDepthMask(1);
     }

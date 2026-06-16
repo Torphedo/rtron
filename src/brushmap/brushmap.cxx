@@ -15,7 +15,6 @@ void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm
         assert(brush.type == BRUSH_RECT);
         const brush_material& mat = map.materials[brush.material_id];
 
-        ctx.upload_camera_state();
         if (mat.type == MATERIAL_COLOR) {
             ctx.draw_cube(brush.origin, brush.extent, brush.rotation, mat.color);
         } else {

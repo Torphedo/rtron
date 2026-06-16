@@ -75,6 +75,9 @@ render_context::render_context(u32 width, u32 height) noexcept {
         return;
     }
 
+    glCreateBuffers(1, &ubo);
+    glNamedBufferStorage(ubo, sizeof(uniforms), NULL, GL_DYNAMIC_STORAGE_BIT);
+
     set_shader(diffuse_shader);
 
     if (wireframe) {
@@ -187,7 +190,12 @@ void render_context::upload_camera_state() noexcept {
     const glm::vec3 facing = cam.facing();
     glUniformMatrix4fv(uniform_proj, 1, GL_FALSE, (float*)&projT);
     glUniformMatrix4fv(uniform_view, 1, GL_FALSE, (float*)&viewT);
-    glUniform3f(uniform_cam_dir, facing.x, facing.y, facing.z);
+    uniforms.cam_dir = glm::vec4(facing, 0);
+    upload_ubo();
+}
+
+void render_context::upload_ubo() noexcept {
+    glNamedBufferSubData(ubo, 0, sizeof(uniforms), &uniforms);
 }
 
 void render_context::set_shader(gl_obj shader, bool force) noexcept {
@@ -202,12 +210,13 @@ void render_context::set_shader(gl_obj shader, bool force) noexcept {
     uniform_proj = glGetUniformLocation(active_shader, "projT");
     uniform_view = glGetUniformLocation(active_shader, "viewT");
     uniform_model = glGetUniformLocation(active_shader, "modelT");
-    uniform_cam_dir = glGetUniformLocation(active_shader, "cam_dir");
     uniform_color = glGetUniformLocation(active_shader, "color");
-    uniform_lightpos = glGetUniformLocation(active_shader, "lightpos");
-    uniform_lightdir = glGetUniformLocation(active_shader, "lightdir");
-    uniform_lightxform = glGetUniformLocation(active_shader, "lightxforms");
-    uniform_cascade_depths = glGetUniformLocation(active_shader, "cascade_depths");
+
+    const s32 idx = glGetUniformBlockIndex(active_shader, "StdUniforms");
+    if (idx >= 0) {
+        glUniformBlockBinding(active_shader, idx, 1);
+        glBindBufferBase(GL_UNIFORM_BUFFER, 1, ubo);
+    }
 }
 void render_context::invoke_primitive_shader(gl_obj shader, u32 index_mode, glm::vec3 color, glm::mat4 model, u32 index_count) {
     set_shader(shader);
@@ -217,7 +226,6 @@ void render_context::invoke_primitive_shader(gl_obj shader, u32 index_mode, glm:
     // hardcoded vertices for a specific primitive.
     glBindVertexArray(primitive_vao);
     glUniform3f(uniform_color, color.r, color.g, color.b);
-    glUniform3f(uniform_lightdir, 0.70710, 0.70710, 0.70710);
     glUniformMatrix4fv(uniform_model, 1, GL_FALSE, (float*)&model);
     glDrawArrays(index_mode, 0, index_count);
 }

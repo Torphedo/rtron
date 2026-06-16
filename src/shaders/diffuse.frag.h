@@ -3,8 +3,14 @@ const char* diffuse_frag = R"(
 #extension GL_ARB_shading_language_420pack: require
 out vec4 fragment_rgba;
 const float SHADOW_CASCADES = 3;
-uniform mat4 lightxforms[int(SHADOW_CASCADES)];
-uniform float cascade_depths[int(SHADOW_CASCADES)];
+
+layout(std140) uniform StdUniforms {
+    vec4 cam_dir;
+    vec4 lightpos;
+    vec4 lightdir;
+    mat4 lightxforms[int(SHADOW_CASCADES)];
+    float cascade_depths[int(SHADOW_CASCADES) + 1];
+};
 
 in VS_OUT {
     vec2 texcoord;
@@ -13,9 +19,6 @@ in VS_OUT {
     vec4 lightspace_pos;
     float view_depth;
 }fs_in;
-uniform vec3 cam_dir;
-uniform vec3 lightpos;
-uniform vec3 lightdir;
 uniform mat4 projT;
 
 layout(binding = 0) uniform sampler2D albedo_texture;
@@ -29,11 +32,11 @@ vec3 calc_phong_coeff(vec3 k, vec3 surfNormal, float exponent) {
 
     // Do our actual calculations
     surfNormal = normalize(surfNormal);
-    vec3 viewVec = -cam_dir;
-    vec3 reflectVec = normalize(reflect(-lightdir, surfNormal));
+    vec3 viewVec = -cam_dir.xyz;
+    vec3 reflectVec = normalize(reflect(-lightdir.xyz, surfNormal));
 
     float ambient = kAmbient;
-    float diffuse = kDiffuse * max(0, dot(surfNormal, lightdir));
+    float diffuse = kDiffuse * max(0, dot(surfNormal, lightdir.xyz));
     float specular = kSpecular * pow(max(0, dot(reflectVec, viewVec)), exponent);
     return vec3(ambient, diffuse, specular);
 }
@@ -67,7 +70,7 @@ float calcShadow(vec4 lightspace_pos, vec3 normal, int idx) {
     projCoords.x /= SHADOW_CASCADES;
     projCoords.x += (idx / SHADOW_CASCADES);
 
-    float bias = max(0.05 * (1.0 - dot(normal, lightdir)), 0.005);
+    float bias = max(0.05 * (1.0 - dot(normal, lightdir.xyz)), 0.005);
 
     if (idx < SHADOW_CASCADES) {
         bias /= cascade_depths[idx + 1] * 0.25;

@@ -9,6 +9,27 @@
 static const double FRAMETIME_24FPS = 1.0 / 24.0;
 static const u32 SHADOW_CASCADES = 3;
 
+// In the GLSL "std140" layout, floats in arrays are padded to 16 bytes
+struct UBOFloat {
+    float val;
+    float pad[3];
+    float operator=(float newVal) {
+        val = newVal;
+        return val;
+    }
+    operator float() const {
+        return val;
+    }
+};
+
+struct StandardUniforms {
+    glm::vec4 cam_dir;
+    glm::vec4 lightpos;
+    glm::vec4 lightdir;
+    glm::mat4 lightxforms[int(SHADOW_CASCADES)];
+    UBOFloat cascade_depths[int(SHADOW_CASCADES) + 1];
+};
+
 struct render_context {
     // Whether the viewport has been set up and can be rendered to.
     bool initialized = false;
@@ -16,6 +37,9 @@ struct render_context {
     framebuffer main_target;
     framebuffer shadowmap_depth;
     u32 shadowmap_size = 0;
+
+    StandardUniforms uniforms = {};
+    gl_obj ubo = 0;
 
     double one_frame_ago = 0.0;
     double two_frames_ago = 0.0;
@@ -49,14 +73,7 @@ struct render_context {
     gl_obj uniform_view = 0;
     gl_obj uniform_model = 0;
 
-    gl_obj uniform_cam_dir = 0; // Camera view direction vector
     gl_obj uniform_color = 0;   // RGB color for untextured objects
-
-    // Light state
-    gl_obj uniform_lightpos = 0;
-    gl_obj uniform_lightdir = 0;
-    gl_obj uniform_lightxform = 0;
-    gl_obj uniform_cascade_depths = 0;
 
     // Camera, misc. rendering state
     camera cam;
@@ -79,6 +96,8 @@ struct render_context {
     // Upload the projection/view uniforms using current camera state
     void upload_camera_state() noexcept;
 
+    void upload_ubo() noexcept;
+
     /// @brief Set a specific shader as active
     /// @param shader The shader to bind
     /// @param force Always rebind the shader, even if it's already supposed to be active
@@ -87,8 +106,6 @@ struct render_context {
     /// Draw a cube / rectangular prism
     /// @param xform The transform to apply
     /// @param color The solid color to render the primitive with
-    /// @param proj Your projection transform
-    /// @param view Your camera transform
     void draw_cube(glm::mat4 xform, glm::vec3 color) noexcept;
 
     /// Draw a cube / rectangular prism
@@ -96,8 +113,6 @@ struct render_context {
     /// @param extent The X/Y/Z scale to apply
     /// @param rot The rotation to apply
     /// @param color The solid color to render the primitive with
-    /// @param proj Your projection transform
-    /// @param view Your camera transform
     void draw_cube(glm::vec3 origin, glm::vec3 extent, glm::quat rot, glm::vec3 color) noexcept;
 
     /// Draw a 2D plane
@@ -105,8 +120,6 @@ struct render_context {
     /// @param extent The X/Y scale to apply
     /// @param normal The direction the plane should face
     /// @param color The solid color to render the primitive with
-    /// @param proj Your projection transform
-    /// @param view Your camera transform
     void draw_plane(glm::vec3 origin, glm::vec2 extent, glm::vec3 normal, glm::vec3 color) noexcept;
 
     u32 add_texture(u32 id, gl_obj tex) {
@@ -118,7 +131,6 @@ struct render_context {
     }
 
 private:
-    u32 cur_tex_id = 1;
     void invoke_primitive_shader(gl_obj shader, u32 index_mode, glm::vec3 color, glm::mat4 model, u32 index_count);
 };
 
