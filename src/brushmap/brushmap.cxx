@@ -12,7 +12,9 @@ void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm
 
     gl_obj shader = (depthOnly) ? ctx.cube_depth_shader : ctx.cube_shader;
 
+    // TODO: Brushes don't cast shadows because the shadow map proj/view xform is uploaded on the normal depth-only shader
     ScopedShader shaderBind(ctx, shader);
+    ctx.upload_camera_state();
     for (const brushdef& brush : map.brushes) {
         assert(brush.type == BRUSH_RECT);
         const brush_material& mat = map.materials[brush.material_id];
