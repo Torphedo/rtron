@@ -44,7 +44,8 @@ basist::transcoder_texture_format pickBestFormat(bool hasAlpha) {
 
     // BCn has no mobile support, but universal support on PC.
     // On platforms with older BC formats but no BC7, fall back to BC3 or BC1.
-    if (gl_hasBC7()) {
+    static bool hasBC7 = gl_hasBC7();
+    if (hasBC7) {
         return basist::transcoder_texture_format::cTFBC7_RGBA;
     }
     else if (hasAlpha) {

@@ -67,61 +67,6 @@ void rtron::primitive::destroy() noexcept {
     glDeleteBuffers(1, &idxbuf);
 }
 
-void rtron::mesh::render(render_context& ctx, const rtron::mesh_instance& instance, glm::mat4 portal_xform, bool depthOnly) const noexcept {
-    if (!this->active) {
-        return;
-    }
-
-    glUniformMatrix4fv(ctx.uniform_skin_xforms, instance.skin_pose.size(), GL_FALSE, (float*)instance.skin_pose.data());
-
-    for (const primitive& prim : primitives) {
-        if (!prim.active) {
-            continue;
-        }
-
-        const glm::mat4 xform = instance.transform(prim.joint_idx);
-        glm::mat4 modelT = portal_xform * xform;
-        const gl_obj colorTex = ctx.textures[prim.color_texture];
-        const gl_obj normalTex = ctx.textures[prim.normal_texture];
-
-        glBindVertexArray(prim.vao);
-        glVertexArrayVertexBuffer(prim.vao, 0, prim.vbo, 0, prim.vertex_size);
-        glVertexArrayElementBuffer(prim.vao, prim.idxbuf);
-
-        glUniformMatrix4fv(ctx.uniform_model, 1, GL_FALSE, (float*)&modelT);
-
-        glBindTextureUnit(0, colorTex);
-        if (!depthOnly) {
-            glBindTextureUnit(1, normalTex);
-        }
-
-        // Draw normally
-        glDrawElements(index_mode, prim.num_indices, GL_UNSIGNED_SHORT, 0);
-
-        if (prim.outline) {
-            ScopedShader s(ctx, ctx.outline_shader);
-            // The better outline method is to move vertices out by their normal.
-            // If there's no normals, we scale it instead.
-            const bool has_normal = prim.attributes[ATTRIBUTE_NORMAL].exists;
-            if (!has_normal) {
-                modelT = glm::scale(xform, glm::vec3(1.1f, 1.1f, 1.1f));
-            }
-            glUniformMatrix4fv(ctx.uniform_model, 1, GL_FALSE, (float*)&modelT);
-
-            // Render the mesh inside out to create an outline.
-            glCullFace(GL_FRONT);
-            glDrawElements(index_mode, prim.num_indices, GL_UNSIGNED_SHORT, 0);
-            glCullFace(GL_BACK);
-        }
-    }
-}
-
-void rtron::mesh::destroy() noexcept {
-    for (primitive& p : primitives) {
-        p.destroy();
-    }
-}
-
 /* === Mesh instance implementation === */
 
 glm::mat4 rtron::mesh_instance::transform(u32 joint_idx) const noexcept {
@@ -188,7 +133,52 @@ void rtron::mesh_instance::update_skinning(u32 anim_id, float delta_time) noexce
 }
 
 void rtron::mesh_instance::render(render_context& ctx, glm::mat4 portal_xform, bool depthOnly) const noexcept {
-    mesh.render(ctx, *this, portal_xform, depthOnly);
+    if (!mesh.active) {
+        return;
+    }
+
+    glUniformMatrix4fv(ctx.uniform_skin_xforms, skin_pose.size(), GL_FALSE, (float*)skin_pose.data());
+
+    for (const primitive& prim : mesh.primitives) {
+        if (!prim.active) {
+            continue;
+        }
+
+        const glm::mat4 xform = transform(prim.joint_idx);
+        glm::mat4 modelT = portal_xform * xform;
+        const gl_obj colorTex = ctx.textures[prim.color_texture];
+        const gl_obj normalTex = ctx.textures[prim.normal_texture];
+
+        glBindVertexArray(prim.vao);
+        glVertexArrayVertexBuffer(prim.vao, 0, prim.vbo, 0, prim.vertex_size);
+        glVertexArrayElementBuffer(prim.vao, prim.idxbuf);
+
+        glUniformMatrix4fv(ctx.uniform_model, 1, GL_FALSE, (float*)&modelT);
+
+        glBindTextureUnit(0, colorTex);
+        if (!depthOnly) {
+            glBindTextureUnit(1, normalTex);
+        }
+
+        // Draw normally
+        glDrawElements(mesh.index_mode, prim.num_indices, GL_UNSIGNED_SHORT, 0);
+
+        if (prim.outline) {
+            ScopedShader s(ctx, ctx.outline_shader);
+            // The better outline method is to move vertices out by their normal.
+            // If there's no normals, we scale it instead.
+            const bool has_normal = prim.attributes[ATTRIBUTE_NORMAL].exists;
+            if (!has_normal) {
+                modelT = glm::scale(xform, glm::vec3(1.1f, 1.1f, 1.1f));
+            }
+            glUniformMatrix4fv(ctx.uniform_model, 1, GL_FALSE, (float*)&modelT);
+
+            // Render the mesh inside out to create an outline.
+            glCullFace(GL_FRONT);
+            glDrawElements(mesh.index_mode, prim.num_indices, GL_UNSIGNED_SHORT, 0);
+            glCullFace(GL_BACK);
+        }
+    }
 }
 
 rtron::mesh_instance::mesh_instance(const rtron::mesh& mesh, glm::mat4 xform)

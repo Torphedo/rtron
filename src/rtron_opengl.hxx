@@ -62,8 +62,11 @@ namespace rtron {
         bool active = true; // Whether to render this mesh
         u32 index_mode = GL_TRIANGLES;
 
-        void render(render_context& ctx, const rtron::mesh_instance& instance, glm::mat4 portal_xform, bool depthOnly) const noexcept;
-        void destroy() noexcept;
+        void destroy() noexcept {
+            for (primitive& p : primitives) {
+                p.destroy();
+            }
+        }
     };
 
     // An instance of a mesh in the world
