@@ -79,7 +79,7 @@ struct brushmap {
     u32 selected_brush = 0;
 };
 
-void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform);
+void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform, bool depthOnly);
 
 // Check if a point lies within a brush
 bool point_in_brush(brushdef brush, glm::vec3 point);

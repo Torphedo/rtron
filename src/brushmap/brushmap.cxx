@@ -5,12 +5,14 @@
 #include "util/math.hxx"
 #include <render_context.hxx>
 
-void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform) {
+void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform, bool depthOnly) {
     if (map.brushes.empty()) {
         return;
     }
 
-    ScopedShader shaderBind(ctx, ctx.cube_shader);
+    gl_obj shader = (depthOnly) ? ctx.cube_depth_shader : ctx.cube_shader;
+
+    ScopedShader shaderBind(ctx, shader);
     for (const brushdef& brush : map.brushes) {
         assert(brush.type == BRUSH_RECT);
         const brush_material& mat = map.materials[brush.material_id];

@@ -11,6 +11,10 @@ uniform mat4 modelT;
 
 out VS_OUT {
     vec2 texcoord;
+    vec3 normal;
+    mat3 TBN;
+    vec4 lightspace_pos;
+    float view_depth;
 }vs_out;
 
 void main() {

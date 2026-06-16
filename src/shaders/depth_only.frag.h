@@ -6,6 +6,10 @@ layout(binding = 0) uniform sampler2D albedo_texture;
 
 in VS_OUT {
     vec2 texcoord;
+    vec3 normal;
+    mat3 TBN;
+    vec4 lightspace_pos;
+    float view_depth;
 }fs_in;
 void main() {
     vec4 color = texture(albedo_texture, fs_in.texcoord);

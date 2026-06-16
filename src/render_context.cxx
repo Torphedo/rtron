@@ -70,9 +70,18 @@ render_context::render_context(u32 width, u32 height) noexcept {
     if (!shader_compile_link(cube_shader, box_vert, diffuse_frag, "solid box")) {
         return;
     }
+
     if (!shader_compile_link(plane_shader, plane_vert, diffuse_frag, "solid plane")) {
         return;
     }
+
+    if (!shader_compile_link(cube_depth_shader, box_vert, depth_only_frag, "solid box (depth)")) {
+        return;
+    }
+    if (!shader_compile_link(plane_depth_shader, plane_vert, depth_only_frag, "solid plane (depth)")) {
+        return;
+    }
+
 
     glCreateBuffers(1, &ubo);
     glNamedBufferStorage(ubo, sizeof(uniforms), NULL, GL_DYNAMIC_STORAGE_BIT);
@@ -136,42 +145,6 @@ void render_context::update(GLFWwindow* window) noexcept {
     }
 
     cam.update(delta_time);
-
-    // TODO: Requires ImGui
-#if 0
-    visible = ImGui::Begin("Viewport");
-    const float padding = ImGui::GetStyle().FramePadding.x * 2;
-
-    // Need this ridiculous workaround to make sure options don't take up
-    // like half the horizontal screen space
-    const char *options[] = {"Orbit", "Minecraft", "Fly"};
-    const char *label = "Camera Mode";
-    const float combo_width = ImGui::CalcTextSize(options[1]).x * 1.5f + padding;
-    ImGui::SetNextItemWidth(combo_width);
-
-    camera_mode cur_mode = cam.mode;
-    ImGui::Combo(label, (int *) &cur_mode, options, CAMERA_MODE_ENUM_MAX);
-    if (cur_mode != cam.mode) {
-        // We need to use the setter instead of overwriting directly to get
-        // correct behaviour.
-        cam.set_mode(cur_mode);
-    }
-
-    ImGui::SameLine();
-    const char *move_speed_label = "Move Speed";
-    ImGui::SetNextItemWidth(ImGui::CalcTextSize(move_speed_label).x + 20.0f + padding);
-    ImGui::SliderFloat(move_speed_label, &cam.move_speed, 0.1f, 1000.0f);
-
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(ImGui::CharWidth(16) + padding);
-    ImGui::InputU32("Animation ID", &anim_id);
-    anim_id %= ALR_NUM_PLAYER_ANIMATIONS;
-    ImGui::SameLine();
-    ImGui::Text(" = %s", animation_names[anim_id]);
-
-    ImGui::End();
-#endif
-
 }
 
 void render_context::bind() noexcept {
@@ -216,10 +189,7 @@ void render_context::set_shader(gl_obj shader, bool force) noexcept {
         glBindBufferBase(GL_UNIFORM_BUFFER, 1, ubo);
     }
 }
-void render_context::invoke_primitive_shader(gl_obj shader, u32 index_mode, glm::vec3 color, glm::mat4 model, u32 index_count) {
-    set_shader(shader);
-    upload_camera_state();
-
+void render_context::invoke_primitive_shader(u32 index_mode, glm::vec3 color, glm::mat4 model, u32 index_count) {
     // We render with a blank VAO, then the shader uses the vertex ID to render
     // hardcoded vertices for a specific primitive.
     glBindVertexArray(primitive_vao);
@@ -229,7 +199,7 @@ void render_context::invoke_primitive_shader(gl_obj shader, u32 index_mode, glm:
 }
 
 void render_context::draw_cube(glm::mat4 xform, glm::vec3 color) noexcept {
-    invoke_primitive_shader(cube_shader, GL_TRIANGLES, color, xform, 36);
+    invoke_primitive_shader(GL_TRIANGLES, color, xform, 36);
 }
 
 void render_context::draw_cube(glm::vec3 origin, glm::vec3 extent, glm::quat rot, glm::vec3 color) noexcept {
@@ -247,5 +217,5 @@ void render_context::draw_plane(glm::vec3 origin, glm::vec2 extent, glm::vec3 no
     xform = glm::scale(xform, glm::vec3(extent, 1.0f));
     xform *= rotation_between(glm::vec3(1, 0, 0), normal);
 
-    invoke_primitive_shader(plane_shader, GL_TRIANGLE_STRIP, color, xform, 4);
+    invoke_primitive_shader(GL_TRIANGLE_STRIP, color, xform, 4);
 }

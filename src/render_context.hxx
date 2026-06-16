@@ -63,6 +63,8 @@ struct render_context {
     // Primitive rendering shaders
     gl_obj cube_shader;
     gl_obj plane_shader;
+    gl_obj cube_depth_shader;
+    gl_obj plane_depth_shader;
     gl_obj primitive_vao;
 
     // Uniform locations (to send data to the shader each frame)
@@ -131,7 +133,7 @@ struct render_context {
     }
 
 private:
-    void invoke_primitive_shader(gl_obj shader, u32 index_mode, glm::vec3 color, glm::mat4 model, u32 index_count);
+    void invoke_primitive_shader(u32 index_mode, glm::vec3 color, glm::mat4 model, u32 index_count);
 };
 
 // Bind a shader on a render context until the end of a scope
