@@ -8,6 +8,7 @@
 #include "util/cgltf_physfs.h"
 #include "util/util.hxx"
 #include "util/scope_timer.hxx"
+#include "util/math.hxx"
 #include "textures.hxx"
 
 
@@ -197,6 +198,7 @@ bool load_primitive_cgltf(const cgltf_data* data, const cgltf_primitive& prim, r
             }
         }
     }
+    vb.aabb = aabbFromVertices(buffer, vertex_size, buffer_size);
 
     // Copy indices
     const u16* src_idxbuf = nullptr;

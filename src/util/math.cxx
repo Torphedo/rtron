@@ -1,5 +1,6 @@
 #include "math.hxx"
 #include "glm/ext/matrix_clip_space.hpp"
+#include "scope_timer.hxx"
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/gtx/intersect.hpp>
 #include <common/int.h>
@@ -110,4 +111,31 @@ glm::mat4 ortho_frustum_bound(glm::mat4 proj_view, glm::mat4 light_view) {
 
     const glm::mat4 proj = glm::ortho(minX, maxX, minY, maxY, minZ, maxZ);
     return proj;
+}
+
+glm::vec3 vec3ComponentMin(glm::vec3 a, glm::vec3 b) {
+    return {std::min(a.x, b.x), std::min(a.y, b.y), std::min(a.z, b.z)};
+}
+
+glm::vec3 vec3ComponentMax(glm::vec3 a, glm::vec3 b) {
+    return {std::max(a.x, b.x), std::max(a.y, b.y), std::max(a.z, b.z)};
+}
+
+bool inRange(float min, float max, float val) {
+    return (min <= val <= max);
+}
+
+AABB aabbFromVertices(const void* data, u8 vertSize, u32 dataSize) {
+    scope_timer timer("calcAABB", true);
+    AABB out;
+    u32 pos = 0;
+    const auto ptr = (uintptr_t)data;
+    while (pos < dataSize) {
+        const glm::vec3 p = *(const glm::vec3*)(ptr + pos);
+        out.min = vec3ComponentMin(out.min, p);
+        out.max = vec3ComponentMax(out.max, p);
+
+        pos += vertSize;
+    }
+    return out;
 }

@@ -37,6 +37,7 @@ int main(int argc, char** argv) {
         load_mesh_from_gltf(path, state.meshes, state.instances, state.ctx);
     }
     LOG_MSG(debug, "Spent %.2lfms loading GLTF file(s).\n", load_time * 1000);
+    LOG_MSG(debug, "Spent %.2lfms calculating bounding boxes.\n", global_timers["calcAABB"] * 1000);
     LOG_MSG(debug, "Spent %.2lfms loading all textures.\n", global_timers["load_textures"] * 1000);
     LOG_MSG(debug, "Spent %.2lfms decoding with STBI.\n", global_timers["stbiDecode"] * 1000);
     LOG_MSG(debug, "Spent %.2lfms transcoding KTX2 textures.\n", global_timers["transcode_ktx2"] * 1000);

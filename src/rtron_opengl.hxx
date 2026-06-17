@@ -8,6 +8,7 @@
 #include "render_context.hxx"
 #include "attributes.hxx"
 #include "rtron_skeleton.hxx"
+#include "util/math.hxx"
 
 namespace rtron {
     /// @brief Upload an index buffer to OpenGL
@@ -31,6 +32,7 @@ namespace rtron {
         u16 vertex_size = 0;
         u32 num_indices = 0;
         u16 joint_idx = 0;
+        AABB aabb;
 
         bool active = true; // Whether to render this mesh
         bool outline = false;
