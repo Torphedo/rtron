@@ -60,6 +60,20 @@ target_compile_definitions(basisu_transcoder PRIVATE
     BASISD_SUPPORT_ATC=0
 )
 
+set(JPH_USE_DX12 OFF)
+set(JPH_USE_MTL OFF)
+set(JPH_USE_VK ON)
+set(JPH_BUILD_SHARED_LIBS ON)
+set(INTERPROCEDURAL_OPTIMIZATION OFF)
+set(ENABLE_OBJECT_STREAM OFF)
+set(DISABLE_CUSTOM_ALLOCATOR ON)
+set(GENERATE_DEBUG_SYMBOLS OFF)
+set(PROFILER_IN_DEBUG_AND_RELEASE OFF)
+set(DEBUG_RENDERER_IN_DEBUG_AND_RELEASE OFF)
+set(ENABLE_INSTALL OFF)
+add_subdirectory(lib/JoltPhysics/Build)
+target_compile_definitions(Jolt PUBLIC JPH_NO_FORCE_INLINE)
+
 add_library(cgltf SHARED lib/cgltf.c)
 add_library(stb SHARED lib/stb.c)
 
@@ -90,7 +104,7 @@ add_executable(rtron
     lib/glad/src/glad.c
 )
 
-target_link_libraries(rtron PRIVATE glm glfw bobtail cgltf stb physfs-shared basisu_transcoder)
+target_link_libraries(rtron PRIVATE glm glfw bobtail cgltf stb physfs-shared basisu_transcoder Jolt::Jolt)
 target_compile_definitions(rtron PUBLIC GLM_ENABLE_EXPERIMENTAL GLM_FORCE_SSE2 GLM_FORCE_AVX)
 target_include_directories(rtron PRIVATE lib/basis_universal/)
 

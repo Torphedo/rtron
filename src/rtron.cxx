@@ -4,6 +4,56 @@
 #include "window_bootstrap.hxx"
 #include <glm/gtx/quaternion.hpp>
 
+#include <Jolt/Jolt.h>
+#include <Jolt/Core/Factory.h>
+#include <Jolt/RegisterTypes.h>
+#include "JoltLayers.hxx"
+
+void JoltInit(rtron::main& state) {
+    scope_timer timer("joltInit");
+    JPH::RegisterDefaultAllocator();
+
+    // Register built-in and/or custom physics types with the factory system,
+    // and inform the CollisionDispatch class of all custom collision handlers
+    JPH::Factory::sInstance = new JPH::Factory();
+    JPH::RegisterTypes();
+
+    const u32 maxBodies = 64 * 1024;
+    const u32 maxBodyPairs = maxBodies;
+    const u32 maxContactConstraints = maxBodies;
+    state.jolt.Init(maxBodies, 0, maxBodyPairs, maxContactConstraints, state.broad_phase_layer_interface, state.object_vs_broadphase_layer_filter, state.object_vs_object_layer_filter);
+}
+
+void JoltLoop(const bool* active, JPH::JobSystem* jobSys, JPH::PhysicsSystem* sys) {
+    JPH::TempAllocatorImpl tempAlloc(5 * 1024 * 1024);
+    while (*active) {
+        double elapsed = 0;
+        {
+            scope_timer timer(elapsed);
+            sys->Update(rtron::PHYS_STEP, 1, &tempAlloc, jobSys);
+        }
+        const double sleepTime = ((double)rtron::PHYS_STEP - elapsed) * 1000.0;
+        printf("Jolt update took %.2lfms, sleeping for %.2lfms\n", elapsed * 1000, sleepTime);
+        std::this_thread::sleep_for(std::chrono::milliseconds((int)sleepTime));
+    }
+    printf("Exiting Jolt thread\n");
+    fflush(stdout);
+}
+
+rtron::main::main() {
+    register_binds();
+
+    printf("Starting Jolt physics engine...");
+    JoltInit(*this);
+    printf(" finished in %.2lfms\n", global_timers["joltInit"] * 1000);
+    joltThread = std::thread(JoltLoop, &joltActive, &joltThreadPool, &jolt);
+}
+
+void rtron::main::teardown() {
+    joltActive = false;
+    joltThread.join();
+}
+
 void rtron::main::register_binds() {
     actions["newPortal"] = action::bind(action::KEY_P);
     actions["newBrush"] = action::bind(action::KEY_B);
@@ -103,7 +153,7 @@ void rtron::main::render() {
 
     for (u32 i = 1; i < ARRAY_SIZE(ctx.uniforms.cascade_depths); i++) {
         const float linear = i * (1.0f / SHADOW_CASCADES);
-        ctx.uniforms.cascade_depths[i] = depthRange * pow(linear, 1.4);
+        ctx.uniforms.cascade_depths[i] = depthRange * pow(linear, 2.5);
     }
 
     for (u32 i = 0; i < ARRAY_SIZE(ctx.uniforms.lightxforms); i++) {

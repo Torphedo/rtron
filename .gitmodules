@@ -16,3 +16,6 @@
 [submodule "lib/basis_universal"]
 	path = lib/basis_universal
 	url = https://github.com/BinomialLLC/basis_universal
+[submodule "lib/JoltPhysics"]
+	path = lib/JoltPhysics
+	url = https://github.com/jrouwe/JoltPhysics

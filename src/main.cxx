@@ -1,6 +1,7 @@
 #include <cstdio>
 #include <physfs.h>
 #include <transcoder/basisu_transcoder.h>
+
 #include <common/logging.h>
 
 #include "rtron_opengl.hxx"
@@ -14,9 +15,12 @@
 using namespace action;
 
 int main(int argc, char** argv) {
+    printf("Starting virtual filesystem...\n");
     PHYSFS_init(argv[0]);
     PHYSFS_mount(PHYSFS_getBaseDir(), NULL, false);
     PHYSFS_setWriteDir(PHYSFS_getBaseDir());
+
+    printf("Starting KTX2 texture transcoder...\n");
     basist::basisu_transcoder_init();
 
     rtron::main state;
@@ -86,6 +90,7 @@ int main(int argc, char** argv) {
         glfwSwapBuffers(state.ctx.window);
     }
 
+    state.teardown();
     PHYSFS_deinit();
     return 0;
 }

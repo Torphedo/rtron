@@ -6,8 +6,15 @@
 #include "action/action.hxx"
 #include "brushmap/brushmap_file.hxx"
 #include "window_bootstrap.hxx"
+#include "JoltLayers.hxx"
+
+#include <Jolt/Jolt.h>
+#include <Jolt/Core/JobSystemThreadPool.h>
+#include <Jolt/Physics/PhysicsSystem.h>
 
 namespace rtron {
+    static float PHYS_STEP = 1.0f / 60.0f;
+
     struct main {
         action::map actions;
 
@@ -16,11 +23,26 @@ namespace rtron {
         std::vector<rtron::mesh_instance> instances;
         brushmap map;
 
-        void register_binds();
+        // Jolt physics state
+        std::thread joltThread;
+        bool joltActive = true; // Set false to shut down Jolt control thread
+        JPH::JobSystemThreadPool joltThreadPool = JPH::JobSystemThreadPool(8, 8);
+        JPH::PhysicsSystem jolt;
 
-        main() {
-            register_binds();
-        }
+        // Mapping table from object layer to broadphase layer
+        BPLayerInterfaceImpl broad_phase_layer_interface;
+
+        // Filters object vs broadphase layers
+        ObjectVsBroadPhaseLayerFilterImpl object_vs_broadphase_layer_filter;
+
+        // Filters object vs object layers
+        ObjectLayerPairFilterImpl object_vs_object_layer_filter;
+
+        main();
+
+        void teardown();
+
+        void register_binds();
 
         void update();
 
