@@ -7,7 +7,8 @@
 #include <Jolt/Jolt.h>
 #include <Jolt/Core/Factory.h>
 #include <Jolt/RegisterTypes.h>
-#include "JoltLayers.hxx"
+#include <Jolt/Physics/Body/BodyCreationSettings.h>
+#include <Jolt/Physics/Collision/Shape/BoxShape.h>
 
 void JoltInit(rtron::main& state) {
     scope_timer timer("joltInit");
@@ -22,6 +23,27 @@ void JoltInit(rtron::main& state) {
     const u32 maxBodyPairs = maxBodies;
     const u32 maxContactConstraints = maxBodies;
     state.jolt.Init(maxBodies, 0, maxBodyPairs, maxContactConstraints, state.broad_phase_layer_interface, state.object_vs_broadphase_layer_filter, state.object_vs_object_layer_filter);
+
+    // Create a simple test shape (copied from example code)
+    auto& IBody = state.jolt.GetBodyInterface();
+
+    // Create the settings for the collision volume (the shape).
+    // Note that for simple shapes (like boxes) you can also directly construct a BoxShape.
+    JPH::BoxShapeSettings floor_shape_settings(JPH::Vec3(10.0f, 1.0f, 10.0f));
+    floor_shape_settings.SetEmbedded(); // A ref counted object on the stack (base class RefTarget) should be marked as such to prevent it from being freed when its reference count goes to 0.
+
+    // Create the shape
+    JPH::ShapeSettings::ShapeResult floor_shape_result = floor_shape_settings.Create();
+    JPH::ShapeRefC floor_shape = floor_shape_result.Get(); // We don't expect an error here, but you can check floor_shape_result for HasError() / GetError()
+
+    // Create the settings for the body itself. Note that here you can also set other properties like the restitution / friction.
+    JPH::BodyCreationSettings floor_settings(floor_shape, JPH::RVec3(0.0, -5.0, 0.0), JPH::Quat::sIdentity(), JPH::EMotionType::Static, Layers::NON_MOVING);
+
+    // Create the actual rigid body
+    JPH::Body *floor = IBody.CreateBody(floor_settings); // Note that if we run out of bodies this can return nullptr
+
+    // Add it to the world
+    IBody.AddBody(floor->GetID(), JPH::EActivation::DontActivate);
 }
 
 void JoltLoop(const bool* active, JPH::JobSystem* jobSys, JPH::PhysicsSystem* sys) {
@@ -33,7 +55,7 @@ void JoltLoop(const bool* active, JPH::JobSystem* jobSys, JPH::PhysicsSystem* sy
             sys->Update(rtron::PHYS_STEP, 1, &tempAlloc, jobSys);
         }
         const double sleepTime = ((double)rtron::PHYS_STEP - elapsed) * 1000.0;
-        printf("Jolt update took %.2lfms, sleeping for %.2lfms\n", elapsed * 1000, sleepTime);
+        // printf("Jolt update took %.2lfms, sleeping for %.2lfms\n", elapsed * 1000, sleepTime);
         std::this_thread::sleep_for(std::chrono::milliseconds((int)sleepTime));
     }
     printf("Exiting Jolt thread\n");
@@ -52,6 +74,7 @@ rtron::main::main() {
 void rtron::main::teardown() {
     joltActive = false;
     joltThread.join();
+    joltDebugRender.teardown();
 }
 
 void rtron::main::register_binds() {
@@ -125,6 +148,12 @@ void rtron::main::render_scene(glm::mat4 portal_xform, bool depthOnly) {
 void rtron::main::render() {
     scope_timer overallTimer("renderAllPasses");
     static const bool doFXAA = 1;
+    joltDebugRender.projView = ctx.cam.proj_view();
+    JPH::BodyManager::DrawSettings settings;
+    settings.mDrawBoundingBox = true;
+    settings.mDrawCenterOfMassTransform = true;
+    settings.mDrawShapeColor = JPH::BodyManager::EShapeColor::ShapeTypeColor;
+    settings.mDrawShapeWireframe = true;
 
     brush_light light;
     if (!map.lights.empty()) {
@@ -194,6 +223,7 @@ void rtron::main::render() {
         glColorMask(0, 0, 0, 0);
         ctx.upload_camera_state();
         render_scene(glm::identity<glm::mat4>(), true);
+        jolt.DrawBodies(settings, &joltDebugRender);
     }
 
     // Add portal quads to the depth & stencil buffer
@@ -253,6 +283,9 @@ void rtron::main::render() {
         }
         glDisable(GL_STENCIL_TEST);
     }
+
+    jolt.DrawBodies(settings, &joltDebugRender);
+
     if (doFXAA) {
         ctx.main_target.unbind();
     }

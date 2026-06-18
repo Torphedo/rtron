@@ -69,8 +69,9 @@ set(ENABLE_OBJECT_STREAM OFF)
 set(DISABLE_CUSTOM_ALLOCATOR ON)
 set(GENERATE_DEBUG_SYMBOLS OFF)
 set(PROFILER_IN_DEBUG_AND_RELEASE OFF)
-set(DEBUG_RENDERER_IN_DEBUG_AND_RELEASE OFF)
+set(DEBUG_RENDERER_IN_DEBUG_AND_RELEASE ON)
 set(ENABLE_INSTALL OFF)
+set(CPP_RTTI_ENABLED ON)
 add_subdirectory(lib/JoltPhysics/Build)
 target_compile_definitions(Jolt PUBLIC JPH_NO_FORCE_INLINE)
 
@@ -100,6 +101,8 @@ add_executable(rtron
 
     src/action/action.cxx
     src/action/input.cxx
+
+    src/physics/JoltDebugRendererGL.cxx
 
     lib/glad/src/glad.c
 )

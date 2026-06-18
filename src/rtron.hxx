@@ -1,16 +1,15 @@
 #pragma once
 #include <list>
 #include <vector>
+#include <Jolt/Jolt.h>
+#include <Jolt/Core/JobSystemThreadPool.h>
 
 #include "rtron_opengl.hxx"
 #include "action/action.hxx"
 #include "brushmap/brushmap_file.hxx"
 #include "window_bootstrap.hxx"
-#include "JoltLayers.hxx"
-
-#include <Jolt/Jolt.h>
-#include <Jolt/Core/JobSystemThreadPool.h>
-#include <Jolt/Physics/PhysicsSystem.h>
+#include "physics/JoltLayers.hxx"
+#include "physics/JoltDebugRendererGL.hxx"
 
 namespace rtron {
     static float PHYS_STEP = 1.0f / 60.0f;
@@ -28,6 +27,7 @@ namespace rtron {
         bool joltActive = true; // Set false to shut down Jolt control thread
         JPH::JobSystemThreadPool joltThreadPool = JPH::JobSystemThreadPool(8, 8);
         JPH::PhysicsSystem jolt;
+        JoltDebugRendererGL joltDebugRender;
 
         // Mapping table from object layer to broadphase layer
         BPLayerInterfaceImpl broad_phase_layer_interface;
