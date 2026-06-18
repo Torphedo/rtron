@@ -10,7 +10,7 @@ static const u16 gl_type_table[DATA_TYPE_COUNT] = {
     GL_FLOAT, GL_DOUBLE,
 };
 
-void rtron::apply_attributes(gl_obj vao, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]) {
+void rtron::apply_attributes(gl_obj vao, const vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]) {
     for (u32 i = 0; i < ATTRIBUTE_ENUM_MAX; i++) {
         const vertex_attribute attr = attributes[i];
         if (!attr.exists) {

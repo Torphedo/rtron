@@ -19,7 +19,7 @@ namespace rtron {
 
     /// Set the vertex format of a VAO
     /// @param attributes The vertex attribute descriptions
-    void apply_attributes(gl_obj vao, vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]);
+    void apply_attributes(gl_obj vao, const vertex_attribute attributes[ATTRIBUTE_ENUM_MAX]);
 
     // A static mesh, analagous to a GLTF primitive.
     struct primitive {
