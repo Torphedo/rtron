@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <GLFW/glfw3.h>
 
-std::unordered_map<const char*, double> global_timers;
+timer_map_t global_timers;
 
 scope_timer::scope_timer(double& elapsed_output, bool add)
     : elapsed_output(elapsed_output), add(add)
@@ -11,7 +11,7 @@ scope_timer::scope_timer(double& elapsed_output, bool add)
     start_time = glfwGetTime();
 }
 
-scope_timer::scope_timer(std::unordered_map<const char*, double>& map, const char* name, bool add)
+scope_timer::scope_timer(timer_map_t& map, const char* name, bool add)
 // I've never seen the "," operator used in the wild, so I think this warrants
 // an explanation. "," does nothing but has the lowest operator precedence, so
 // the last part after the "," is the result of the expression.
@@ -22,11 +22,7 @@ scope_timer::scope_timer(std::unordered_map<const char*, double>& map, const cha
     start_time = glfwGetTime();
 }
 
-scope_timer::scope_timer(const char* name, bool add)
-    : elapsed_output((global_timers.insert({name, 0}),
-      global_timers.at(name))), add(add)
-{
-    start_time = glfwGetTime();
+scope_timer::scope_timer(const char* name, bool add) : scope_timer(global_timers, name, add) {
 }
 
 scope_timer::~scope_timer() {
@@ -43,7 +39,7 @@ double scope_timer::current_elapsed() {
 
 void print_timings() {
     for (const auto& pair : global_timers) {
-        printf("%s: %lfms\n", pair.first, pair.second * 1000.0);
+        printf("%s: %lfms\n", pair.first.c_str(), pair.second * 1000.0);
     }
     printf("\n");
 
