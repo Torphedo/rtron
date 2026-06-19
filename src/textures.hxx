@@ -8,11 +8,13 @@ namespace rtron {
         u32 glFormat;
         u32 glInternalFormat;
         u32 glSize;
+        u32 id;
+        bool linearFilter;
         bool compressed;
         bool hasMips;
         u8* data;
 
-        gl_obj upload(bool linearFilter) const;
+        gl_obj upload() const;
     };
 }
 
@@ -24,7 +26,7 @@ namespace rtron {
 /// extension (like "image/png")
 /// @param linearFilter Whether to use a linear or nearest neighbor filter
 /// @return OpenGL texture ID
-gl_obj load_texture_physfs(const char* path, const char* mime_hint, bool linearFilter);
+rtron::TextureUploadInfo load_texture_physfs(const char* path, const char* mime_hint, bool linearFilter);
 
 /// @brief Upload a texture from a buffer
 ///
@@ -33,4 +35,4 @@ gl_obj load_texture_physfs(const char* path, const char* mime_hint, bool linearF
 /// @param mime_hint A MIME type to interpret the data as (like "image/png")
 /// @param linearFilter Whether to use a linear or nearest neighbor filter
 /// @return OpenGL texture ID
-gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint, bool linearFilter);
+rtron::TextureUploadInfo load_texture_memory(const void* data, u32 size, const char* mime_hint, bool linearFilter);

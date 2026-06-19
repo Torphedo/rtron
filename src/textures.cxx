@@ -35,7 +35,7 @@ int basisuBlockSize(basist::transcoder_texture_format format) {
     }
 }
 
-gl_obj rtron::TextureUploadInfo::upload(bool linearFilter) const {
+gl_obj rtron::TextureUploadInfo::upload() const {
     gl_obj texture_id = 0;
     glCreateTextures(GL_TEXTURE_2D, 1, &texture_id);
     if (texture_id == 0) {
@@ -178,11 +178,6 @@ rtron::TextureUploadInfo bobtailTextureToUploadInfo(texture img) {
     return info;
 }
 
-gl_obj upload_texture(texture img, bool linearFilter) {
-    const rtron::TextureUploadInfo info = bobtailTextureToUploadInfo(img);
-    return info.upload(linearFilter);
-}
-
 /// Load a texture supported by stb_image.h
 /// @param data The image buffer
 /// @param size The size of the image data
@@ -257,45 +252,44 @@ rtron::TextureUploadInfo load_texture_ktx2(const void* data, u32 size, bool line
     return tex;
 }
 
-gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint, bool linearFilter) {
+rtron::TextureUploadInfo load_texture_memory(const void* data, u32 size, const char* mime_hint, bool linearFilter) {
     const bool hint_png = (strcmp(mime_hint, "image/png") == 0);
     const bool hint_jpeg = (strcmp(mime_hint, "image/jpeg") == 0);
     const bool hint_dds = (strcmp(mime_hint, "image/dds") == 0);
     const bool hint_ktx2 = (strcmp(mime_hint, "image/ktx2") == 0);
-    gl_obj out = 0;
+    rtron::TextureUploadInfo out = {};
     if (hint_png || hint_jpeg) {
         texture tex = load_texture_stbi(data, size, linearFilter);
-        out = upload_texture(tex, linearFilter);
-        free(tex.data);
+        out = bobtailTextureToUploadInfo(tex);
     }
     else if (hint_dds) {
         texture tex = image_load_memory(data, size, linearFilter);
-        out = upload_texture(tex, linearFilter);
+        out = bobtailTextureToUploadInfo(tex);
     }
     else if (hint_ktx2) {
-        rtron::TextureUploadInfo tex = load_texture_ktx2(data, size, linearFilter);
-        out = tex.upload(linearFilter);
+        out = load_texture_ktx2(data, size, linearFilter);
     } else {
         LOG_MSG(warning, "No MIME type found...\n");
         assert(false);
     }
 
+    out.linearFilter = linearFilter;
     return out;
 }
 
-gl_obj load_texture_physfs(const char* path, const char* mime_hint, bool linearFilter) {
+rtron::TextureUploadInfo load_texture_physfs(const char* path, const char* mime_hint, bool linearFilter) {
     // scope_timer timer("load_textures", true);
     PHYSFS_File* f = PHYSFS_openRead(path);
     if (!f) {
         LOG_MSG(error, "Failed to open '%s' via PhysicsFS\n", path);
-        return 0;
+        return {};
     }
 
     const u32 size = PHYSFS_fileLength(f);
     void* buf = malloc(size);
     if (!buf) {
         LOG_MSG(error, "Failed to allocate %d bytes for '%s'\n", size, path);
-        return 0;
+        return {};
     }
 
     PHYSFS_readBytes(f, buf, size);
@@ -318,11 +312,11 @@ gl_obj load_texture_physfs(const char* path, const char* mime_hint, bool linearF
         }
     }
 
-    gl_obj texture = load_texture_memory(buf, size, mime_hint, linearFilter);
-    if (!texture) {
+    rtron::TextureUploadInfo out = load_texture_memory(buf, size, mime_hint, linearFilter);
+    if (!out.data) {
         LOG_MSG(error, "Failed to load '%s'\n", path);
     }
 
     free(buf);
-    return texture;
+    return out;
 }

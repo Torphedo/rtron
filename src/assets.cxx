@@ -62,17 +62,17 @@ void cgltf_print_error(cgltf_result res) {
 }
 
 /// Upload a GLTF texture to the GPU
-gl_obj load_cgltf_texture(const cgltf_texture& tex, bool linearFilter) {
+rtron::TextureUploadInfo load_cgltf_texture(const cgltf_texture& tex, bool linearFilter) {
+    rtron::TextureUploadInfo out = {};
     const auto* image = tex.image;
     if (!image && tex.has_basisu) {
         image = tex.basisu_image;
     }
     if (!image) {
-        return 0;
+        return out;
     }
     const char* mime_type = image->mime_type;
 
-    gl_obj out = 0;
     if (!image->buffer_view) {
         out = load_texture_physfs(image->uri, "", linearFilter);
         return out;
@@ -87,13 +87,13 @@ gl_obj load_cgltf_texture(const cgltf_texture& tex, bool linearFilter) {
         LOG_MSG(warning, "Data is missing??\n");
     }
 
-    if (out != 0) {
+    if (out.data) {
         return out;
     }
 
     LOG_MSG(error, "Unsupported texture format '%s'\n", mime_type);
     assert(false && "Programmer error: unsupported texture format");
-    return 0;
+    return {};
 }
 
 u16 load_attributes_cgltf(const cgltf_primitive& prim, vertex_attribute* attributes, u32 num_attributes) {
@@ -136,7 +136,7 @@ u16 load_attributes_cgltf(const cgltf_primitive& prim, vertex_attribute* attribu
 }
 
 /// Get the texture ID of a texture view, loading it if needed
-u32 context_load_texture(const cgltf_data* data, render_context* ctx, const cgltf_texture_view* texView, bool linearFilter) {
+u32 cgltf_texture_view_index(const cgltf_data* data, const cgltf_texture_view* texView) {
     const cgltf_texture* tex = texView->texture;
     const cgltf_image* image = tex->image;
     if (!image && tex->has_basisu) {
@@ -144,11 +144,6 @@ u32 context_load_texture(const cgltf_data* data, render_context* ctx, const cglt
     }
 
     const u32 idx = cgltf_image_index(data, image) + 1;
-    if (ctx->textures.count(idx) == 0) {
-        gl_obj glTex = load_cgltf_texture(*tex, linearFilter);
-        ctx->add_texture(idx, glTex);
-    }
-
     return idx;
 }
 
@@ -219,11 +214,11 @@ bool load_primitive_cgltf(const cgltf_data* data, const cgltf_primitive& prim, r
         const auto& normal = mat->normal_texture;
 
         if (base_color.texture) {
-            vb.color_texture = context_load_texture(data, &ctx, &base_color, false);
+            vb.color_texture = cgltf_texture_view_index(data, &base_color);
         }
 
         if (normal.texture) {
-            vb.normal_texture = context_load_texture(data, &ctx, &normal, true);
+            vb.normal_texture = cgltf_texture_view_index(data, &normal);
         }
     }
 
@@ -276,6 +271,72 @@ void load_skin_cgltf(const cgltf_data* data, const cgltf_node& node, rtron::arma
 
 }
 
+// Helper function that outputs the texture description through a pointer
+void parseTexture(const cgltf_data* data, std::unordered_map<u32, bool>* seenIDs, const cgltf_texture_view* texView, bool linearFilter, rtron::TextureUploadInfo* infoOut) {
+    const cgltf_texture* tex = texView->texture;
+    const u32 idx = cgltf_texture_view_index(data, texView);
+
+    auto& idMap = *seenIDs;
+    if (idMap.count(idx) == 0) {
+        *infoOut = load_cgltf_texture(*tex, linearFilter);
+        infoOut->id = idx;
+        idMap[idx] = true;
+    }
+}
+
+/// Find all referenced texture data/files, and load/decode them
+///
+/// This function uses all available threads.
+/// @param data The GLTF file
+/// @return Texture descriptions ready to upload to OpenGL
+std::vector<rtron::TextureUploadInfo> parse_all_textures_cgltf(cgltf_data* data) {
+    scope_timer timer("load_textures");
+
+    // We use a dead simple (suboptimal) thread pool to run texture parsing
+    // tasks, and have the outputs go into the array below
+    const u32 maxThreads = std::thread::hardware_concurrency();
+    std::vector<std::optional<std::thread>> threads(maxThreads);
+    std::vector<rtron::TextureUploadInfo> textures(data->materials_count * 2);
+    std::unordered_map<u32, bool> seenIDs;
+    memset(textures.data(), 0, textures.size() * sizeof(textures[0]));
+
+    u32 texPos = 0;
+    u32 threadID = 0;
+    for (u32 i = 0; i < data->materials_count; i++) {
+        const cgltf_material& mat = data->materials[i];
+        if (!mat.has_pbr_metallic_roughness) {
+            continue;
+        }
+
+        const cgltf_texture_view* colorTex = &mat.pbr_metallic_roughness.base_color_texture;
+        if (colorTex->texture) {
+            auto* tex = &textures[texPos++];
+            if (threads[threadID]) {
+                threads[threadID]->join();
+            }
+            threads[threadID++] = std::thread(parseTexture, data, &seenIDs, colorTex, false, tex);
+        }
+        threadID %= threads.size();
+
+        if (mat.normal_texture.texture) {
+            auto* tex = &textures[texPos++];
+            if (threads[threadID]) {
+                threads[threadID]->join();
+            }
+            threads[threadID++] = std::thread(parseTexture, data, &seenIDs, &mat.normal_texture, true, tex);
+        }
+        threadID %= threads.size();
+    }
+
+    for (auto& t : threads) {
+        if (t) {
+            t->join();
+        }
+    }
+
+    return textures;
+}
+
 bool load_mesh_from_gltf(const char* path, std::list<rtron::mesh>& out, std::vector<rtron::mesh_instance>& out_instances, render_context& ctx) {
     cgltf_options options = {};
     options.file = cgltf_physfs_impl;
@@ -305,20 +366,12 @@ bool load_mesh_from_gltf(const char* path, std::list<rtron::mesh>& out, std::vec
         goto fail;
     }
 
-
-    for (u32 i = 0; i < data->materials_count; i++) {
-        scope_timer timer("load_textures", true);
-        const cgltf_material& mat = data->materials[i];
-        if (!mat.has_pbr_metallic_roughness) {
-            continue;
-        }
-
-        const cgltf_texture_view* colorTex = &mat.pbr_metallic_roughness.base_color_texture;
-        if (colorTex->texture) {
-            context_load_texture(data, &ctx, colorTex, false);
-        }
-        if (mat.normal_texture.texture) {
-            context_load_texture(data, &ctx, &mat.normal_texture, true);
+    std::vector<rtron::TextureUploadInfo> textures = parse_all_textures_cgltf(data);
+    for (u32 i = 0; i < textures.size(); i++) {
+        rtron::TextureUploadInfo& tex = textures[i];
+        if (tex.data) {
+            ctx.add_texture(tex.id, tex.upload());
+            free(tex.data);
         }
     }
 

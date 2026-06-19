@@ -1,5 +1,6 @@
 #include "assets.hxx"
 #include "brushmap_file.hxx"
+#include "textures.hxx"
 #include <physfs.h>
 
 #include <common/logging.h>
@@ -88,7 +89,7 @@ bool load_runtime_material(brush_material& mat) {
     }
     assert(mat.type == MATERIAL_TEXTURED && "This code needs updating when you add new material types!");
 
-    mat.albedo = load_texture_physfs(mat.albedo_path, "", true);
+    mat.albedo = load_texture_physfs(mat.albedo_path, "", true).upload();
     if (mat.albedo == 0) {
         LOG_MSG(error, "Unable to load color texture '%s'!\n", mat.albedo_path);
         return false;
@@ -96,7 +97,7 @@ bool load_runtime_material(brush_material& mat) {
         LOG_MSG(info, "Loaded color texture '%s'\n", mat.albedo_path);
     }
 
-    mat.normal = load_texture_physfs(mat.normal_path, "", true);
+    mat.normal = load_texture_physfs(mat.normal_path, "", true).upload();
     if (mat.normal == 0) {
         LOG_MSG(error, "Unable to load normal map '%s'!\n", mat.normal_path);
         glDeleteTextures(1, &mat.albedo);
