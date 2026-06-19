@@ -1,6 +1,21 @@
 #pragma once
 #include <common/int.h>
 
+namespace rtron {
+    struct TextureUploadInfo {
+        u32 height, width;
+        u8 bitsPerPixel;
+        u32 glFormat;
+        u32 glInternalFormat;
+        u32 glSize;
+        bool compressed;
+        bool hasMips;
+        u8* data;
+
+        gl_obj upload(bool linearFilter) const;
+    };
+}
+
 /// @brief Upload a texture from a file via PhysicsFS
 ///
 /// The format can be PNG, JPEG, DDS, or KTX2

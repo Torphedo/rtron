@@ -1,5 +1,7 @@
 #include "assets.hxx"
 #include <cstring>
+#include <thread>
+#include <vector>
 
 #include <cgltf.h>
 
@@ -134,17 +136,17 @@ u16 load_attributes_cgltf(const cgltf_primitive& prim, vertex_attribute* attribu
 }
 
 /// Get the texture ID of a texture view, loading it if needed
-u32 context_load_texture(const cgltf_data* data, render_context& ctx, const cgltf_texture_view& texView, bool linearFilter) {
-    const cgltf_texture* tex = texView.texture;
+u32 context_load_texture(const cgltf_data* data, render_context* ctx, const cgltf_texture_view* texView, bool linearFilter) {
+    const cgltf_texture* tex = texView->texture;
     const cgltf_image* image = tex->image;
     if (!image && tex->has_basisu) {
         image = tex->basisu_image;
     }
 
     const u32 idx = cgltf_image_index(data, image) + 1;
-    if (ctx.textures.count(idx) == 0) {
+    if (ctx->textures.count(idx) == 0) {
         gl_obj glTex = load_cgltf_texture(*tex, linearFilter);
-        ctx.add_texture(idx, glTex);
+        ctx->add_texture(idx, glTex);
     }
 
     return idx;
@@ -217,11 +219,11 @@ bool load_primitive_cgltf(const cgltf_data* data, const cgltf_primitive& prim, r
         const auto& normal = mat->normal_texture;
 
         if (base_color.texture) {
-            vb.color_texture = context_load_texture(data, ctx, base_color, false);
+            vb.color_texture = context_load_texture(data, &ctx, &base_color, false);
         }
 
         if (normal.texture) {
-            vb.normal_texture = context_load_texture(data, ctx, normal, true);
+            vb.normal_texture = context_load_texture(data, &ctx, &normal, true);
         }
     }
 
@@ -301,6 +303,23 @@ bool load_mesh_from_gltf(const char* path, std::list<rtron::mesh>& out, std::vec
 
     if (data->meshes_count < 1) {
         goto fail;
+    }
+
+
+    for (u32 i = 0; i < data->materials_count; i++) {
+        scope_timer timer("load_textures", true);
+        const cgltf_material& mat = data->materials[i];
+        if (!mat.has_pbr_metallic_roughness) {
+            continue;
+        }
+
+        const cgltf_texture_view* colorTex = &mat.pbr_metallic_roughness.base_color_texture;
+        if (colorTex->texture) {
+            context_load_texture(data, &ctx, colorTex, false);
+        }
+        if (mat.normal_texture.texture) {
+            context_load_texture(data, &ctx, &mat.normal_texture, true);
+        }
     }
 
     for (size_t i = 0; i < data->nodes_count; i++) {

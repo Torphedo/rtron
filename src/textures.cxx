@@ -35,6 +35,45 @@ int basisuBlockSize(basist::transcoder_texture_format format) {
     }
 }
 
+gl_obj rtron::TextureUploadInfo::upload(bool linearFilter) const {
+    gl_obj texture_id = 0;
+    glCreateTextures(GL_TEXTURE_2D, 1, &texture_id);
+    if (texture_id == 0) {
+        LOG_MSG(error, "Failed to create texture object!\n");
+        return 0;
+    }
+
+    const GLsizei levels = log2(std::max(width, height)) + 1;
+    const u32 mipsFound = (hasMips) ? levels : 1;
+    glTextureStorage2D(texture_id, levels, glInternalFormat, width, height);
+
+    const u8* pos = data;
+    for (u32 i = 0; i < mipsFound; i++) {
+        u32 mipHeight = height >> i;
+        u32 mipWidth = width >> i;
+        u32 sizePixels = mipWidth * mipHeight;
+        if (compressed) {
+            // Block compressed formats have a minimum size of 1 block
+            sizePixels = MAX(sizePixels, 16);
+        }
+        const u32 sizeBytes = (sizePixels * bitsPerPixel) / 8;
+
+        if (compressed) {
+            glCompressedTextureSubImage2D(texture_id, i, 0, 0, mipWidth, mipHeight, glFormat, sizeBytes, pos);
+        } else {
+            glTextureSubImage2D(texture_id, i, 0, 0, mipWidth, mipHeight, glFormat, glSize, pos);
+        }
+
+        pos += sizeBytes;
+    }
+
+    gl_setTextureSettings(texture_id, linearFilter, GL_REPEAT);
+    if (!hasMips) {
+        glGenerateTextureMipmap(texture_id);
+    }
+    return texture_id;
+}
+
 basist::transcoder_texture_format pickBestFormat(bool hasAlpha) {
     // Khronos recommends we prioritize formats in this order:
     //   ASTC, BC7, BC3, BC1, RGBA8
@@ -56,107 +95,99 @@ basist::transcoder_texture_format pickBestFormat(bool hasAlpha) {
     }
 }
 
-gl_obj upload_texture(texture img, bool linearFilter) {
+rtron::TextureUploadInfo bobtailTextureToUploadInfo(texture img) {
     scope_timer timer("load_dds", true);
-    gl_obj texture_id = 0;
-    glCreateTextures(GL_TEXTURE_2D, 1, &texture_id);
-    if (texture_id == 0) {
-        LOG_MSG(error, "Failed to create texture object!\n");
-        return 0;
-    }
 
-    // TODO: Upload all mip levels instead of having OpenGL generate them
-    const GLsizei levels = log2(std::max(img.width, img.height)) + 1;
+    rtron::TextureUploadInfo info = {
+        .height = img.height,
+        .width = img.width,
+        .data = img.data,
+    };
 
     if (img.compressed) {
-        GLenum format = 0;
-        GLint size = (img.height * img.width);
+        info.glSize = (img.height * img.width);
+        info.bitsPerPixel = 8;
         bool block_compressed = true;
         switch (img.fmt) {
             case DXT3:
-                format = GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;
+                info.glInternalFormat = GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;
                 break;
             case DXT5:
-                format = GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
+                info.glInternalFormat = GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
                 break;
             case DXT1:
-                format = GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
-                size /= 2;
+                info.glInternalFormat = GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
+                info.glSize /= 2;
+                info.bitsPerPixel = 4;
                 break;
             default:
                 block_compressed = false;
                 break;
         };
+        info.compressed = block_compressed;
 
         if (block_compressed) {
-            // Re-upload the texture
-            glTextureStorage2D(texture_id, levels, format, img.width, img.height);
-            glCompressedTextureSubImage2D(texture_id, 0, 0, 0, img.width, img.height, format, size, img.data);
+            info.glFormat = info.glInternalFormat;
         } else {
-            GLenum gl_size = 0;
-            GLenum internalFormat = 0;
-            GLenum glFormat = GL_RGBA;
+            info.glFormat = GL_RGBA;
+            info.bitsPerPixel = 16;
             // These aren't considered compressed by OpenGL
             switch (img.fmt) {
                 case DDS_FORMAT_BGRA_5551:
-                    gl_size = GL_UNSIGNED_SHORT_5_5_5_1;
-                    internalFormat = GL_RGB5_A1;
+                    info.glSize = GL_UNSIGNED_SHORT_5_5_5_1;
+                    info.glInternalFormat = GL_RGB5_A1;
                     break;
                 case DDS_FORMAT_BGR_565:
-                    gl_size = GL_UNSIGNED_SHORT_5_6_5;
-                    internalFormat = GL_RGB5;
-                    glFormat = GL_RGB;
+                    info.glSize = GL_UNSIGNED_SHORT_5_6_5;
+                    info.glInternalFormat = GL_RGB5;
+                    info.glFormat = GL_RGB;
                     break;
                 case DDS_FORMAT_BGRA_4444:
-                    gl_size = GL_UNSIGNED_SHORT_4_4_4_4;
-                    internalFormat = GL_RGBA4;
+                    info.glSize = GL_UNSIGNED_SHORT_4_4_4_4;
+                    info.glInternalFormat = GL_RGBA4;
                     break;
                 default:
                     LOG_MSG(error, "Unknown bobtail compressed format code: %d\n", img.fmt);
                     // Exit! Otherwise the internal format will be 0 and crash.
-                    glDeleteTextures(1, &texture_id);
-                    return 0;
+                    return {};
             }
-
-            glTextureStorage2D(texture_id, levels, internalFormat, img.width, img.height);
-            glTextureSubImage2D(texture_id, 0, 0, 0, img.width, img.height, glFormat, gl_size, img.data);
         }
     } else {
         // "Raw" uncompressed image
-        GLenum gl_size = GL_UNSIGNED_BYTE;
-        GLint gl_format = gl_channelsToMask(img.channels);
-        GLint sized_format = gl_sizedFormat(img.unit_size, gl_format);
+        info.glSize = GL_UNSIGNED_BYTE;
+        info.glFormat = gl_channelsToMask(img.channels);
+        info.glInternalFormat = gl_sizedFormat(img.unit_size, info.glFormat);
+        info.bitsPerPixel = img.unit_size * 8 * img.channels;
 
         switch (img.unit_size) {
             case 1:
-                gl_size = GL_UNSIGNED_BYTE;
+                info.glSize = GL_UNSIGNED_BYTE;
                 break;
             case 2:
-                gl_size = GL_UNSIGNED_SHORT;
+                info.glSize = GL_UNSIGNED_SHORT;
                 break;
             case 4:
-                gl_size = GL_UNSIGNED_INT;
+                info.glSize = GL_UNSIGNED_INT;
                 break;
             default:
                 LOG_MSG(warning, "Unknown unit size %d, assuming 8-bit.\n", img.unit_size);
                 break;
         }
-
-        glTextureStorage2D(texture_id, levels, sized_format, img.width, img.height);
-        glTextureSubImage2D(texture_id, 0, 0, 0, img.width, img.height, gl_format, gl_size, img.data);
     }
 
-    gl_setTextureSettings(texture_id, linearFilter, GL_REPEAT);
-    glGenerateTextureMipmap(texture_id);
+    return info;
+}
 
-    return texture_id;
+gl_obj upload_texture(texture img, bool linearFilter) {
+    const rtron::TextureUploadInfo info = bobtailTextureToUploadInfo(img);
+    return info.upload(linearFilter);
 }
 
 /// Load a texture supported by stb_image.h
 /// @param data The image buffer
 /// @param size The size of the image data
 /// @return The OpenGL texture ID, or 0 on failure
-gl_obj load_texture_stbi(const void* data, u32 size, bool linearFilter) {
+texture load_texture_stbi(const void* data, u32 size, bool linearFilter) {
     texture tex = {};
     int x, y, channels;
     {
@@ -165,7 +196,7 @@ gl_obj load_texture_stbi(const void* data, u32 size, bool linearFilter) {
     }
     if (!tex.data) {
         LOG_MSG(error, "Failed to decode texture!\n");
-        return 0;
+        return {};
     }
 
     tex.width = x;
@@ -173,72 +204,57 @@ gl_obj load_texture_stbi(const void* data, u32 size, bool linearFilter) {
     tex.unit_size = 1;
     tex.channels = channels;
 
-    // Upload to GPU & free CPU buffer
-    gl_obj out = upload_texture(tex, linearFilter);
-    free(tex.data);
-    return out;
+    return tex;
 }
 
-gl_obj load_texture_ktx2(const void* data, u32 size, bool linearFilter) {
+rtron::TextureUploadInfo load_texture_ktx2(const void* data, u32 size, bool linearFilter) {
     scope_timer ktx2_timer("transcode_ktx2", true);
 
     basist::ktx2_transcoder xcoder;
     if (!xcoder.init(data, size)) {
         LOG_MSG(error, "Invalid KTX2 texture, or unsupported texture format\n");
-        return 0;
+        return {};
     }
 
-    const u32 height = xcoder.get_height();
-    const u32 width = xcoder.get_width();
     const u32 ktxLevels = xcoder.get_levels();
 
     const auto format = pickBestFormat(xcoder.get_has_alpha());
-
-    const GLsizei levels = log2(std::max(width, height)) + 1;
-    const u32 glFormat = basisuFormatToGL(format);
-    gl_obj texture_id = 0;
-    glCreateTextures(GL_TEXTURE_2D, 1, &texture_id);
-    glTextureStorage2D(texture_id, levels, glFormat, width, height);
-    if (!texture_id) {
-        LOG_MSG(error, "Failed to create OpenGL texture\n");
-        return 0;
-    }
+    const u32 blockSize = basisuBlockSize(format);
 
     if (!xcoder.start_transcoding()) {
         LOG_MSG(error, "Failed to start KTX2 transcoder\n");
-        glDeleteTextures(1, &texture_id);
-        return 0;
+        return {};
     }
 
     // Since mipmaps decrease in size, we can just re-use the same transcoding buffer
-    void* targetBuf = malloc(width * height * basisuBlockSize(format));
-    if (!targetBuf) {
+    rtron::TextureUploadInfo tex = {
+        .height = xcoder.get_height(),
+        .width = xcoder.get_width(),
+        .bitsPerPixel = u8((blockSize * 8 /* bits*/ ) / 16 /* pixels */),
+        .glFormat = (u32)basisuFormatToGL(format),
+        .compressed = true,
+        .hasMips = (ktxLevels != 1),
+    };
+    tex.data = (u8*)malloc(tex.width * tex.height * blockSize);
+    tex.glInternalFormat = tex.glFormat;
+
+    if (!tex.data) {
         LOG_MSG(error, "Failed to allocate temporary transcoding buffer\n");
-        glDeleteTextures(1, &texture_id);
-        return 0;
+        return {};
     }
 
+    u8* bufPos = tex.data;
     for (u32 i = 0; i < ktxLevels; i++) {
         basist::ktx2_image_level_info info;
         xcoder.get_image_level_info(info, i, 0, 0);
 
-        const u32 mipHeight = height >> i;
-        const u32 mipWidth = width >> i;
         const u64 targetSize = info.m_total_blocks * basisuBlockSize(format);
 
-        xcoder.transcode_image_level(info.m_level_index, info.m_layer_index, info.m_face_index, targetBuf, info.m_total_blocks, format);
-        glCompressedTextureSubImage2D(texture_id, i, 0, 0, mipWidth, mipHeight, glFormat, targetSize, targetBuf);
+        xcoder.transcode_image_level(info.m_level_index, info.m_layer_index, info.m_face_index, bufPos, info.m_total_blocks, format);
+        bufPos += targetSize;
     }
-    free(targetBuf);
     xcoder.clear();
-
-    if (ktxLevels == 1) {
-        scope_timer mipmap_timer("mipmap_ktx2", true);
-        glGenerateTextureMipmap(texture_id);
-    }
-    gl_setTextureSettings(texture_id, linearFilter, GL_REPEAT);
-
-    return texture_id;
+    return tex;
 }
 
 gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint, bool linearFilter) {
@@ -248,14 +264,17 @@ gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint, bo
     const bool hint_ktx2 = (strcmp(mime_hint, "image/ktx2") == 0);
     gl_obj out = 0;
     if (hint_png || hint_jpeg) {
-        out = load_texture_stbi(data, size, linearFilter);
+        texture tex = load_texture_stbi(data, size, linearFilter);
+        out = upload_texture(tex, linearFilter);
+        free(tex.data);
     }
     else if (hint_dds) {
         texture tex = image_load_memory(data, size, linearFilter);
         out = upload_texture(tex, linearFilter);
     }
     else if (hint_ktx2) {
-        out = load_texture_ktx2(data, size, linearFilter);
+        rtron::TextureUploadInfo tex = load_texture_ktx2(data, size, linearFilter);
+        out = tex.upload(linearFilter);
     } else {
         LOG_MSG(warning, "No MIME type found...\n");
         assert(false);
@@ -265,7 +284,7 @@ gl_obj load_texture_memory(const void* data, u32 size, const char* mime_hint, bo
 }
 
 gl_obj load_texture_physfs(const char* path, const char* mime_hint, bool linearFilter) {
-    scope_timer timer("load_textures", true);
+    // scope_timer timer("load_textures", true);
     PHYSFS_File* f = PHYSFS_openRead(path);
     if (!f) {
         LOG_MSG(error, "Failed to open '%s' via PhysicsFS\n", path);
