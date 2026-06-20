@@ -21,7 +21,7 @@ void JoltInit(rtron::main& state) {
 
     const u32 maxBodies = 64 * 1024;
     const u32 maxBodyPairs = maxBodies;
-    const u32 maxContactConstraints = maxBodies;
+    const u32 maxContactConstraints = maxBodies / 4;
     state.jolt.Init(maxBodies, 0, maxBodyPairs, maxContactConstraints, state.broad_phase_layer_interface, state.object_vs_broadphase_layer_filter, state.object_vs_object_layer_filter);
 
     // Create a simple test shape (copied from example code)
@@ -39,15 +39,19 @@ void JoltInit(rtron::main& state) {
     // Create the settings for the body itself. Note that here you can also set other properties like the restitution / friction.
     JPH::BodyCreationSettings floor_settings(floor_shape, JPH::RVec3(0.0, -5.0, 0.0), JPH::Quat::sIdentity(), JPH::EMotionType::Static, Layers::NON_MOVING);
 
+    JPH::BodyCreationSettings floor_settings2(floor_shape, JPH::RVec3(0.0, 100.0, 0.0), JPH::Quat::sIdentity(), JPH::EMotionType::Dynamic, Layers::MOVING);
+
     // Create the actual rigid body
     JPH::Body *floor = IBody.CreateBody(floor_settings); // Note that if we run out of bodies this can return nullptr
+    JPH::Body* floor2 = IBody.CreateBody(floor_settings2); // Note that if we run out of bodies this can return nullptr
 
     // Add it to the world
     IBody.AddBody(floor->GetID(), JPH::EActivation::DontActivate);
+    IBody.AddBody(floor2->GetID(), JPH::EActivation::Activate);
 }
 
 void JoltLoop(const bool* active, JPH::JobSystem* jobSys, JPH::PhysicsSystem* sys) {
-    JPH::TempAllocatorImpl tempAlloc(5 * 1024 * 1024);
+    JPH::TempAllocatorImpl tempAlloc(10 * 1024 * 1024);
     while (*active) {
         double elapsed = 0;
         {

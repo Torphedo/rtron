@@ -25,7 +25,7 @@ namespace rtron {
         // Jolt physics state
         std::thread joltThread;
         bool joltActive = true; // Set false to shut down Jolt control thread
-        JPH::JobSystemThreadPool joltThreadPool = JPH::JobSystemThreadPool(8, 8);
+        JPH::JobSystemThreadPool joltThreadPool = JPH::JobSystemThreadPool(64, 64);
         JPH::PhysicsSystem jolt;
         JoltDebugRendererGL joltDebugRender;
 
