@@ -4,6 +4,7 @@
 #include <vector>
 
 #include <cgltf.h>
+#include <mutex>
 
 #include "data_types.hxx"
 #include "rtron_opengl.hxx"
@@ -272,16 +273,25 @@ void load_skin_cgltf(const cgltf_data* data, const cgltf_node& node, rtron::arma
 }
 
 // Helper function that outputs the texture description through a pointer
-void parseTexture(const cgltf_data* data, std::unordered_map<u32, bool>* seenIDs, const cgltf_texture_view* texView, bool linearFilter, rtron::TextureUploadInfo* infoOut) {
+void parseTexture(const cgltf_data* data, std::mutex* lock, std::unordered_map<u32, bool>* seenIDs, const cgltf_texture_view* texView, bool linearFilter, rtron::TextureUploadInfo* infoOut) {
     const cgltf_texture* tex = texView->texture;
     const u32 idx = cgltf_texture_view_index(data, texView);
 
     auto& idMap = *seenIDs;
-    if (idMap.count(idx) == 0) {
-        *infoOut = load_cgltf_texture(*tex, linearFilter);
-        infoOut->id = idx;
-        idMap[idx] = true;
+
+    // Make sure we only load textures once
+    lock->lock();
+    if (idMap.count(idx) != 0) {
+        lock->unlock();
+        return;
     }
+
+    // Claim the texture for this thread
+    idMap[idx] = true;
+    lock->unlock();
+
+    *infoOut = load_cgltf_texture(*tex, linearFilter);
+    infoOut->id = idx;
 }
 
 /// Find all referenced texture data/files, and load/decode them
@@ -298,6 +308,7 @@ std::vector<rtron::TextureUploadInfo> parse_all_textures_cgltf(cgltf_data* data)
     std::vector<std::optional<std::thread>> threads(maxThreads);
     std::vector<rtron::TextureUploadInfo> textures(data->materials_count * 2);
     std::unordered_map<u32, bool> seenIDs;
+    std::mutex seenIDsLock;
     memset(textures.data(), 0, textures.size() * sizeof(textures[0]));
 
     u32 texPos = 0;
@@ -314,7 +325,7 @@ std::vector<rtron::TextureUploadInfo> parse_all_textures_cgltf(cgltf_data* data)
             if (threads[threadID]) {
                 threads[threadID]->join();
             }
-            threads[threadID++] = std::thread(parseTexture, data, &seenIDs, colorTex, false, tex);
+            threads[threadID++] = std::thread(parseTexture, data, &seenIDsLock, &seenIDs, colorTex, false, tex);
         }
         threadID %= threads.size();
 
@@ -323,7 +334,7 @@ std::vector<rtron::TextureUploadInfo> parse_all_textures_cgltf(cgltf_data* data)
             if (threads[threadID]) {
                 threads[threadID]->join();
             }
-            threads[threadID++] = std::thread(parseTexture, data, &seenIDs, &mat.normal_texture, true, tex);
+            threads[threadID++] = std::thread(parseTexture, data, &seenIDsLock, &seenIDs, &mat.normal_texture, true, tex);
         }
         threadID %= threads.size();
     }
