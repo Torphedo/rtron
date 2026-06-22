@@ -237,6 +237,7 @@ void rtron::main::render() {
         glStencilFunc(GL_ALWAYS, 0xFF, 0xFF);
         glStencilOp(GL_ZERO, GL_KEEP, GL_REPLACE);
         ctx.set_shader(ctx.plane_depth_shader);
+        ctx.upload_camera_state();
         for (const portaldef &portal : map.portals) {
             const portal_endpoint& source = portal.source;
             const portal_endpoint& target = portal.target;
@@ -264,6 +265,8 @@ void rtron::main::render() {
         glDepthMask(1);
     }
 
+    jolt.DrawBodies(settings, &joltDebugRender);
+    ctx.set_shader(ctx.diffuse_shader, true);
 
     // Draw portal contents
     if (!map.portals.empty()) {
@@ -288,7 +291,6 @@ void rtron::main::render() {
         glDisable(GL_STENCIL_TEST);
     }
 
-    jolt.DrawBodies(settings, &joltDebugRender);
 
     if (doFXAA) {
         ctx.main_target.unbind();
