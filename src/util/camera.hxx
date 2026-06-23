@@ -22,7 +22,7 @@ struct camera {
     // Projection settings
     float fov_angle = glm::radians(70.0f);
     float near = 0.1f;
-    float far = 200.0f;
+    float far = 1000.0f;
 
     float ortho_size = 30.0f; // Size of the view frustum in orthographic mode
     bool orthographic = false;

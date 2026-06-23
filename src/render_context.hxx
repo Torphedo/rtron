@@ -80,6 +80,7 @@ struct render_context {
     // Camera, misc. rendering state
     camera cam;
     bool cursor_lock = false; // For infinite camera panning
+    glm::vec4 frustum_planes[6];
 
     // Wireframe mode toggle
     bool wireframe = false;

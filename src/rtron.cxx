@@ -190,6 +190,7 @@ void rtron::main::render() {
     }
 
     for (u32 i = 0; i < ARRAY_SIZE(ctx.uniforms.lightxforms); i++) {
+        scope_timer timer("renderShadowmap");
         persp_cam.near = ctx.uniforms.cascade_depths[i];
         persp_cam.far = ctx.uniforms.cascade_depths[i + 1];
 
@@ -199,6 +200,7 @@ void rtron::main::render() {
         const glm::mat4 lightView = glm::lookAt(center, lookTarget, camera_up);
         const glm::mat4 lightProj = ortho_frustum_bound(projView, lightView);
 
+        calc_frustum_planes(lightProj * lightView, ctx.frustum_planes);
         glUniformMatrix4fv(ctx.uniform_view, 1, GL_FALSE, (float*)&lightView);
         glUniformMatrix4fv(ctx.uniform_proj, 1, GL_FALSE, (float*)&lightProj);
 
@@ -211,6 +213,7 @@ void rtron::main::render() {
 
     // Everything we'll need is calculated, this can upload while we render other stuff
     ctx.upload_ubo();
+    ctx.upload_camera_state();
 
 
     if (doFXAA) {
@@ -225,7 +228,6 @@ void rtron::main::render() {
     {
         scope_timer timer("renderDepthPrePass");
         glColorMask(0, 0, 0, 0);
-        ctx.upload_camera_state();
         render_scene(glm::identity<glm::mat4>(), true);
         jolt.DrawBodies(settings, &joltDebugRender);
     }
@@ -254,6 +256,7 @@ void rtron::main::render() {
 
     // Draw the scene normally
     {
+        scope_timer colorTimer("renderColorPass");
         // Final render, now with 0 overdraw
         glColorMask(1, 1, 1, 1);
         glDepthMask(0);

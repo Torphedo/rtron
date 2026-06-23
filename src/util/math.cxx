@@ -113,6 +113,27 @@ glm::mat4 ortho_frustum_bound(glm::mat4 proj_view, glm::mat4 light_view) {
     return proj;
 }
 
+void calc_frustum_planes(glm::mat4 m, glm::vec4 dest[6]) {
+    // Ported directly from CGLM's glm_frustum_planes()
+    const glm::mat4 t = glm::transpose(m);
+    dest[0] = t[3] + t[0]; // left
+    dest[1] = t[3] - t[0]; // right
+    dest[2] = t[3] + t[1]; // bottom
+    dest[3] = t[3] - t[1]; // top
+    dest[4] = t[3] + t[2]; // near
+    dest[5] = t[3] - t[2]; // far
+
+    // Inlined port of CGLM's glm_plane_normalize()
+    for (u32 i = 0; i < 6; i++) {
+        glm::vec4& p = dest[i];
+        p /= glm::length(glm::vec3(p));
+    }
+}
+
+glm::vec3 AABB::center() const {
+    return (max + min) / 2.0f;
+}
+
 glm::vec3 vec3ComponentMin(glm::vec3 a, glm::vec3 b) {
     return {std::min(a.x, b.x), std::min(a.y, b.y), std::min(a.z, b.z)};
 }
@@ -138,4 +159,21 @@ AABB aabbFromVertices(const void* data, u8 vertSize, u32 dataSize) {
         pos += vertSize;
     }
     return out;
+}
+
+bool aabbFrustum(AABB aabb, glm::vec4 planes[6]) {
+    // Ported from CGLM's glm_aabb_frustum()
+    const glm::vec3* box = &aabb.min;
+    for (u32 i = 0; i < 6; i++) {
+        const glm::vec4 p  = planes[i];
+        float dp = p[0] * box[p[0] > 0.0f][0]
+                 + p[1] * box[p[1] > 0.0f][1]
+                 + p[2] * box[p[2] > 0.0f][2];
+
+        if (dp < -p[3]) {
+            return false;
+        }
+    }
+
+    return true;
 }

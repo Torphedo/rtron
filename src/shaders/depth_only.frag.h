@@ -18,6 +18,6 @@ void main() {
         discard;
     }
 
-    fragment_rgba = vec4(vec3(0), 1.0);
+    fragment_rgba = vec4(vec3(1), 1.0);
 }
 )";

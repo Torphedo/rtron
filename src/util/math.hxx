@@ -16,9 +16,15 @@ glm::vec3 frustum_center(glm::mat4 proj_view);
 /// Create an orthographic projection that contains an entire perspective frustum
 glm::mat4 ortho_frustum_bound(glm::mat4 proj_view, glm::mat4 light_view);
 
+void calc_frustum_planes(glm::mat4 m, glm::vec4 dest[6]);
+
 struct AABB {
     glm::vec3 min = glm::vec3(+INFINITY);
     glm::vec3 max = glm::vec3(-INFINITY);
+
+    glm::vec3 center() const;
 };
 
 AABB aabbFromVertices(const void* data, u8 vertSize, u32 dataSize);
+
+bool aabbFrustum(AABB aabb, glm::vec4 planes[6]);

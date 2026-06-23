@@ -143,6 +143,9 @@ void rtron::mesh_instance::render(render_context& ctx, glm::mat4 portal_xform, b
         if (!prim.active) {
             continue;
         }
+        if (!aabbFrustum(prim.aabb, ctx.frustum_planes)) {
+            continue;
+        }
 
         const glm::mat4 xform = transform(prim.joint_idx);
         glm::mat4 modelT = portal_xform * xform;

@@ -160,6 +160,7 @@ void render_context::upload_camera_state() noexcept {
     const glm::mat4 projT = cam.proj_matrix();
     const glm::mat4 viewT = cam.view_matrix();
     const glm::vec3 facing = cam.facing();
+    calc_frustum_planes(projT * viewT, frustum_planes);
     glUniformMatrix4fv(uniform_proj, 1, GL_FALSE, (float*)&projT);
     glUniformMatrix4fv(uniform_view, 1, GL_FALSE, (float*)&viewT);
     uniforms.cam_dir = glm::vec4(facing, 0);
