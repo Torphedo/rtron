@@ -162,6 +162,9 @@ void rtron::mesh_instance::render(render_context& ctx, bool depthOnly) const noe
         if (normalTex && !depthOnly) {
             glBindTextureUnit(1, normalTex);
         }
+        else if (!normalTex) {
+            glBindTextureUnit(1, ctx.blankNormalMap);
+        }
 
         // Draw normally
         glDrawElements(mesh.index_mode, prim.num_indices, GL_UNSIGNED_SHORT, 0);

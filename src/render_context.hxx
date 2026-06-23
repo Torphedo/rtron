@@ -37,6 +37,7 @@ struct render_context {
     framebuffer main_target;
     framebuffer shadowmap_depth;
     u32 shadowmap_size = 0;
+    gl_obj blankNormalMap = 0;
 
     StandardUniforms uniforms = {};
     gl_obj ubo = 0;

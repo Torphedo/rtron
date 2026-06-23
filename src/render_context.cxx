@@ -38,7 +38,7 @@ bool shader_compile_link(gl_obj& shader, const char* vsource, const char* fsourc
 }
 
 render_context::render_context(u32 width, u32 height) noexcept {
-    window = startUp(width, height, true);
+    window = startUp(width, height, false);
     if (!window) {
         LOG_MSG(error, "Failed to set up %dx%d GLFW window!\n", width, height);
         return;
@@ -91,6 +91,14 @@ render_context::render_context(u32 width, u32 height) noexcept {
     if (wireframe) {
         glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     }
+
+    glCreateTextures(GL_TEXTURE_2D, 1, &blankNormalMap);
+    if (blankNormalMap) {
+        const u8 color[] = {UINT8_MAX / 2, UINT8_MAX / 2, UINT8_MAX};
+        glTextureStorage2D(blankNormalMap, 1, GL_RGB8, 1, 1);
+        glTextureSubImage2D(blankNormalMap, 0, 0, 0, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, color);
+    }
+
     initialized = true;
 }
 
@@ -99,6 +107,7 @@ render_context::~render_context() noexcept {
         shadowmap_depth.destroy();
         glDeleteProgram(diffuse_shader);
         glDeleteProgram(uv_shader);
+        glDeleteTextures(1, &blankNormalMap);
         glfwTerminate();
         initialized = false;
     }
