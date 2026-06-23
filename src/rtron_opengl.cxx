@@ -111,7 +111,7 @@ void rtron::mesh_instance::update_animation(u32 anim_id, float delta_time) noexc
 
 void rtron::mesh_instance::update_skinning(u32 anim_id, float delta_time) noexcept {
     scope_timer timer("instanceUpdateSkinning", true);
-    const rtron::armature skel = mesh.skeleton;
+    const rtron::armature& skel = mesh.skeleton;
     skin_pose.clear();
 
     // The skinning matrix transforms a vertex from the bind pose to the
@@ -133,7 +133,8 @@ void rtron::mesh_instance::update_skinning(u32 anim_id, float delta_time) noexce
     }
 }
 
-void rtron::mesh_instance::render(render_context& ctx, glm::mat4 portal_xform, bool depthOnly) const noexcept {
+void rtron::mesh_instance::render(render_context& ctx, bool depthOnly) const noexcept {
+    scope_timer overallTimer("instanceRender", true);
     if (!mesh.active) {
         return;
     }
@@ -148,8 +149,7 @@ void rtron::mesh_instance::render(render_context& ctx, glm::mat4 portal_xform, b
             continue;
         }
 
-        const glm::mat4 xform = transform(prim.joint_idx);
-        glm::mat4 modelT = portal_xform * xform;
+        glm::mat4 modelT = transform(prim.joint_idx);
         const gl_obj colorTex = ctx.textures[prim.color_texture];
         const gl_obj normalTex = ctx.textures[prim.normal_texture];
 

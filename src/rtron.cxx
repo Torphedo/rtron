@@ -141,12 +141,12 @@ void rtron::main::update() {
     }
 }
 
-void rtron::main::render_scene(glm::mat4 portal_xform, bool depthOnly) {
+void rtron::main::render_scene(bool depthOnly) {
     glBindTextureUnit(2, ctx.shadowmap_depth.depth_tex);
     for (rtron::mesh_instance& inst : instances) {
-        inst.render(ctx, portal_xform, depthOnly);
+        inst.render(ctx, depthOnly);
     }
-    render_map(map, ctx.cam, ctx, portal_xform, depthOnly);
+    render_map(map, ctx.cam, ctx, depthOnly);
 }
 
 void rtron::main::render() {
@@ -174,13 +174,13 @@ void rtron::main::render() {
     ctx.uniforms.lightdir = glm::vec4(light.normal, 0);
 
     // Shadow mapping pass
-    ctx.set_shader(ctx.depth_only_shader);
-    ctx.shadowmap_depth.clearDepth(1.0);
     camera persp_cam = ctx.cam;
     const float depthRange = (persp_cam.far - persp_cam.near);
     const float depthStep = (persp_cam.far - persp_cam.near) / SHADOW_CASCADES;
     const float minNear = persp_cam.near;
 
+    ctx.set_shader(ctx.depth_only_shader);
+    ctx.shadowmap_depth.clearDepth(1.0);
     ctx.shadowmap_depth.bind();
     ctx.uniforms.cascade_depths[0] = minNear;
 
@@ -207,7 +207,7 @@ void rtron::main::render() {
         glViewport(i * ctx.shadowmap_size, 0, ctx.shadowmap_size, ctx.shadowmap_size);
         ctx.uniforms.lightxforms[i] = lightProj * lightView;
 
-        render_scene(glm::identity<glm::mat4>(), true);
+        render_scene(true);
     }
     ctx.shadowmap_depth.unbind();
 
@@ -228,7 +228,7 @@ void rtron::main::render() {
     {
         scope_timer timer("renderDepthPrePass");
         glColorMask(0, 0, 0, 0);
-        render_scene(glm::identity<glm::mat4>(), true);
+        render_scene(true);
         jolt.DrawBodies(settings, &joltDebugRender);
     }
 
@@ -264,7 +264,7 @@ void rtron::main::render() {
         ctx.set_shader(ctx.diffuse_shader);
         ctx.upload_camera_state();
 
-        render_scene(glm::identity<glm::mat4>());
+        render_scene();
         glDepthMask(1);
     }
 
@@ -274,6 +274,7 @@ void rtron::main::render() {
     // Draw portal contents
     if (!map.portals.empty()) {
         scope_timer timer("renderWorldPortalPass");
+        const glm::mat4 viewT = ctx.cam.view_matrix();
         glEnable(GL_STENCIL_TEST);
         glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
         for (const portaldef &portal: map.portals) {
@@ -284,15 +285,39 @@ void rtron::main::render() {
             // Only draw in the area filled by the portal plane
             glClear(GL_DEPTH_BUFFER_BIT);
             glStencilFunc(GL_EQUAL, MASK_ENTRANCE, 0xFF);
-            glm::mat4 portal_xform = calc_portal_xform(source, target);
-            render_scene(portal_xform);
+            glm::mat4 portalView = viewT * calc_portal_xform(source, target);
+            glUniformMatrix4fv(ctx.uniform_view, 1, GL_FALSE, (float*)&portalView);
+            render_scene();
 
             glStencilFunc(GL_EQUAL, MASK_EXIT, 0xFF);
-            portal_xform = calc_portal_xform(target, source);
-            render_scene(portal_xform);
+            portalView = viewT * calc_portal_xform(target, source);
+            glUniformMatrix4fv(ctx.uniform_view, 1, GL_FALSE, (float*)&portalView);
+            render_scene();
         }
         glDisable(GL_STENCIL_TEST);
     }
+
+    /*
+    ctx.set_shader(ctx.cube_depth_shader);
+    ctx.upload_camera_state();
+    ctx.main_target.set_wireframe(true);
+    glBindVertexArray(ctx.primitive_vao);
+    glUniform3f(ctx.uniform_color, 1, 1, 1);
+    for (const auto& inst : instances) {
+        glm::mat4 modelT = inst.xform;
+        const rtron::mesh& mesh = inst.mesh;
+        for (const rtron::primitive& prim : mesh.primitives) {
+            const glm::vec3 pos = prim.aabb.center();
+            const glm::vec3 scale = prim.aabb.max - prim.aabb.min;
+            glm::mat4 xform = glm::translate(modelT, pos);
+            xform = glm::scale(xform, scale);
+
+            glUniformMatrix4fv(ctx.uniform_model, 1, GL_FALSE, (float*)&xform);
+            glDrawArrays(GL_TRIANGLES, 0, 36);
+        }
+    }
+    ctx.main_target.set_wireframe(false);
+    */
 
 
     if (doFXAA) {

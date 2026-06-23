@@ -5,7 +5,7 @@
 #include "util/math.hxx"
 #include <render_context.hxx>
 
-void render_map(const brushmap& map, const camera& cam, render_context& ctx, glm::mat4 portal_xform, bool depthOnly) {
+void render_map(const brushmap& map, const camera& cam, render_context& ctx, bool depthOnly) {
     if (map.brushes.empty()) {
         return;
     }
