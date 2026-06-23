@@ -55,6 +55,8 @@ bool rtron::primitive::setup(const void* vertices, u32 vertbuf_size, const u16* 
     glNamedBufferStorage(vbo, vertbuf_size, vertices, 0);
     rtron::apply_attributes(vao, attributes);
     idxbuf = upload_index_buffer(indices, num_indices);
+    glVertexArrayVertexBuffer(vao, 0, vbo, 0, vertex_size);
+    glVertexArrayElementBuffer(vao, idxbuf);
     this->num_indices = num_indices;
 
     initialized = true;
@@ -152,11 +154,11 @@ void rtron::mesh_instance::render(render_context& ctx, glm::mat4 portal_xform, b
         const gl_obj colorTex = ctx.textures[prim.color_texture];
         const gl_obj normalTex = ctx.textures[prim.normal_texture];
 
-        glBindVertexArray(prim.vao);
-        glVertexArrayVertexBuffer(prim.vao, 0, prim.vbo, 0, prim.vertex_size);
-        glVertexArrayElementBuffer(prim.vao, prim.idxbuf);
-
+        scope_timer timer("instanceSubmitGLCommands", true);
         glUniformMatrix4fv(ctx.uniform_model, 1, GL_FALSE, (float*)&modelT);
+
+        // VAO already specifies vertex/index buffer
+        glBindVertexArray(prim.vao);
 
         glBindTextureUnit(0, colorTex);
         if (normalTex && !depthOnly) {
