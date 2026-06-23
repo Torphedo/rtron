@@ -17,6 +17,7 @@ namespace rtron {
     struct main {
         action::map actions;
 
+        bool depthPrePass = false;
         render_context ctx = render_context(1920, 1080);
         std::list<rtron::mesh> meshes;
         std::vector<rtron::mesh_instance> instances;

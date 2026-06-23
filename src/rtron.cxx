@@ -224,7 +224,7 @@ void rtron::main::render() {
 
     // Shadow mapping pass
     camera persp_cam = ctx.cam;
-    persp_cam.far *= 0.2f;
+    persp_cam.far *= 0.1f;
     const float depthMax = persp_cam.far;
     const float depthRange = (depthMax - persp_cam.near);
     const float depthStep = depthRange / SHADOW_CASCADES;
@@ -237,7 +237,7 @@ void rtron::main::render() {
 
     for (u32 i = 1; i < ARRAY_SIZE(ctx.uniforms.cascade_depths); i++) {
         const float linear = float(i) / float(SHADOW_CASCADES);
-        ctx.uniforms.cascade_depths[i] = depthRange * pow(linear, 1.2);
+        ctx.uniforms.cascade_depths[i] = depthRange * pow(linear, 4.0);
     }
 
     for (u32 i = 0; i < ARRAY_SIZE(ctx.uniforms.lightxforms); i++) {
@@ -280,7 +280,7 @@ void rtron::main::render() {
     culledDrawOrder(projView);
 
     // Depth pre-pass
-    {
+    if (depthPrePass) {
         scope_timer timer("renderDepthPrePass");
         glColorMask(0, 0, 0, 0);
         render_scene(true);
@@ -313,15 +313,19 @@ void rtron::main::render() {
     {
         scope_timer colorTimer("renderColorPass");
         // Final render, now with 0 overdraw
-        glColorMask(1, 1, 1, 1);
-        glDepthMask(0);
-        glDepthFunc(GL_LEQUAL);
+        if (depthPrePass) {
+            glColorMask(1, 1, 1, 1);
+            glDepthMask(0);
+            glDepthFunc(GL_LEQUAL);
+        }
         jolt.DrawBodies(settings, &joltDebugRender);
         ctx.set_shader(ctx.diffuse_shader);
         ctx.upload_camera_state();
 
         render_scene();
-        glDepthMask(1);
+        if (depthPrePass) {
+            glDepthMask(1);
+        }
     }
 
     // Draw portal contents
