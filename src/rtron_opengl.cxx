@@ -139,7 +139,9 @@ void rtron::mesh_instance::render(render_context& ctx, bool depthOnly) const noe
         return;
     }
 
-    glUniformMatrix4fv(ctx.uniform_skin_xforms, skin_pose.size(), GL_FALSE, (float*)skin_pose.data());
+    if (!skin_pose.empty()) {
+        glUniformMatrix4fv(ctx.uniform_skin_xforms, skin_pose.size(), GL_FALSE, (float*)skin_pose.data());
+    }
 
     for (const primitive& prim : mesh.primitives) {
         if (!prim.active) {

@@ -29,8 +29,6 @@ void render_map(const brushmap& map, const camera& cam, render_context& ctx, boo
             ctx.draw_cube(brush.origin, brush.extent, brush.rotation, mat.color);
         }
     }
-    glBindVertexArray(0);
-    glUseProgram(0);
 }
 
 bool point_in_brush(brushdef brush, glm::vec3 point) {

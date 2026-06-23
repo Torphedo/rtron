@@ -48,7 +48,7 @@ struct render_context {
     u32 anim_id = 0;
     float anim_frame = 0.0f;
 
-    std::unordered_map<u32, gl_obj> textures;
+    std::vector<gl_obj> textures;
 
     // Shader program used to render the scene
     gl_obj active_shader = 0;
@@ -127,6 +127,9 @@ struct render_context {
 
     u32 add_texture(u32 id, gl_obj tex) {
         if (tex != 0) {
+            if (id >= textures.size()) {
+                textures.resize(id + 1);
+            }
             textures[id] = tex;
             return id;
         }
