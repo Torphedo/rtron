@@ -144,7 +144,7 @@ void rtron::mesh_instance::render(render_context& ctx, bool depthOnly) const noe
     }
 
     for (const primitive& prim : mesh.primitives) {
-        if (!prim.active || !aabbFrustum(prim.aabb, ctx.frustum_planes)) {
+        if (!prim.active) {
             continue;
         }
 

@@ -20,6 +20,7 @@ namespace rtron {
         render_context ctx = render_context(1920, 1080);
         std::list<rtron::mesh> meshes;
         std::vector<rtron::mesh_instance> instances;
+        std::vector<u32> drawOrder; // Index buffer for what meshes to draw when
         brushmap map;
 
         // Jolt physics state
@@ -45,6 +46,8 @@ namespace rtron {
         void register_binds();
 
         void update();
+
+        void culledDrawOrder(glm::mat4 projView);
 
         /// @brief Do all rendering, including multiple portal passes
         void render();

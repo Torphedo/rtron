@@ -62,7 +62,7 @@ bool framebuffer::setup(u16 new_width, u16 new_height, bool use_color, bool use_
 
         glTextureParameteri(depth_tex, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
         glTextureParameteri(depth_tex, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-        const float bordercolor[] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        const float bordercolor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
         glTextureParameterfv(depth_tex, GL_TEXTURE_BORDER_COLOR, bordercolor);
 
         // Actually attach texture to the framebuffer

@@ -179,8 +179,10 @@ void rtron::main::render() {
 
     // Shadow mapping pass
     camera persp_cam = ctx.cam;
-    const float depthRange = (persp_cam.far - persp_cam.near);
-    const float depthStep = (persp_cam.far - persp_cam.near) / SHADOW_CASCADES;
+    persp_cam.far *= 0.2f;
+    const float depthMax = persp_cam.far;
+    const float depthRange = (depthMax - persp_cam.near);
+    const float depthStep = depthRange / SHADOW_CASCADES;
     const float minNear = persp_cam.near;
 
     ctx.set_shader(ctx.depth_only_shader);
@@ -189,8 +191,8 @@ void rtron::main::render() {
     ctx.uniforms.cascade_depths[0] = minNear;
 
     for (u32 i = 1; i < ARRAY_SIZE(ctx.uniforms.cascade_depths); i++) {
-        const float linear = i * (1.0f / SHADOW_CASCADES);
-        ctx.uniforms.cascade_depths[i] = depthRange * pow(linear, 2.5);
+        const float linear = float(i) / float(SHADOW_CASCADES);
+        ctx.uniforms.cascade_depths[i] = depthRange * pow(linear, 1.2);
     }
 
     for (u32 i = 0; i < ARRAY_SIZE(ctx.uniforms.lightxforms); i++) {
@@ -198,10 +200,11 @@ void rtron::main::render() {
         persp_cam.near = ctx.uniforms.cascade_depths[i];
         persp_cam.far = ctx.uniforms.cascade_depths[i + 1];
 
-        const glm::vec3 center = frustum_center(projView);
+        const glm::mat4 perspProjView = persp_cam.proj_view();
+        const glm::vec3 center = frustum_center(perspProjView);
         const glm::vec3 lookTarget = center - light.normal;
         const glm::mat4 lightView = glm::lookAt(center, lookTarget, camera_up);
-        const glm::mat4 lightProj = ortho_frustum_bound(projView, lightView);
+        const glm::mat4 lightProj = ortho_frustum_bound(perspProjView, lightView);
         const glm::mat4 lightProjView = lightProj * lightView;
 
         calc_frustum_planes(lightProjView, ctx.frustum_planes);
