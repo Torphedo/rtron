@@ -80,8 +80,8 @@ glm::mat4 rtron::mesh_instance::transform(u32 joint_idx) const noexcept {
 }
 
 void rtron::mesh_instance::update_animation(u32 anim_id, float delta_time) noexcept {
-    scope_timer timer("instanceUpdateAnimation");
-    const rtron::armature skel = mesh.skeleton;
+    scope_timer timer("instanceUpdateAnimation", true);
+    const rtron::armature& skel = mesh.skeleton;
     const u32 joint_count = skel.inv_bind_pose.size();
 
     anim_pose.resize(joint_count);
@@ -101,17 +101,16 @@ void rtron::mesh_instance::update_animation(u32 anim_id, float delta_time) noexc
             diff = diff * temp;
         }
 
-        glm::mat4 anim = bindChild;
         if (parent >= 0) {
-            anim = anim_pose[parent] * diff;
+            anim_pose[i] = anim_pose[parent] * diff;
+        } else {
+            anim_pose[i] = bindChild;
         }
-
-        anim_pose[i] = anim;
     }
 }
 
 void rtron::mesh_instance::update_skinning(u32 anim_id, float delta_time) noexcept {
-    scope_timer timer("instanceUpdateSkinning");
+    scope_timer timer("instanceUpdateSkinning", true);
     const rtron::armature skel = mesh.skeleton;
     skin_pose.clear();
 
