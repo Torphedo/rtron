@@ -162,15 +162,15 @@ AABB aabbFromVertices(const void* data, u8 vertSize, u32 dataSize) {
 }
 
 bool aabbFrustum(AABB aabb, glm::vec4 planes[6]) {
+    scope_timer timer("aabbFrustum", true);
     // Ported from CGLM's glm_aabb_frustum()
     const glm::vec3* box = &aabb.min;
     for (u32 i = 0; i < 6; i++) {
-        const glm::vec4 p  = planes[i];
-        float dp = p[0] * box[p[0] > 0.0f][0]
-                 + p[1] * box[p[1] > 0.0f][1]
-                 + p[2] * box[p[2] > 0.0f][2];
+        const glm::vec4 p = planes[i];
+        const glm::vec3 temp = {box[p.x > 0.0f].x, box[p.y > 0.0f].y, box[p.z > 0.0f].z};
+        const float dp = glm::dot(glm::vec3(p), temp);
 
-        if (dp < -p[3]) {
+        if (dp < -p.w) {
             return false;
         }
     }

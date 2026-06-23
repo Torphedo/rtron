@@ -33,7 +33,7 @@ gl_obj rtron::upload_index_buffer(const void* indices, u32 num_indices) {
         return 0; // Failed to create for some reason
     }
 
-    glNamedBufferStorage(obj, num_indices * sizeof(u16), indices, GL_DYNAMIC_STORAGE_BIT);
+    glNamedBufferStorage(obj, num_indices * sizeof(u16), indices, 0);
     return obj;
 }
 
@@ -144,10 +144,7 @@ void rtron::mesh_instance::render(render_context& ctx, bool depthOnly) const noe
     }
 
     for (const primitive& prim : mesh.primitives) {
-        if (!prim.active) {
-            continue;
-        }
-        if (!aabbFrustum(prim.aabb, ctx.frustum_planes)) {
+        if (!prim.active || !aabbFrustum(prim.aabb, ctx.frustum_planes)) {
             continue;
         }
 

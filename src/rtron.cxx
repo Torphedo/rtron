@@ -152,7 +152,11 @@ void rtron::main::render_scene(bool depthOnly) {
 void rtron::main::render() {
     scope_timer overallTimer("renderAllPasses");
     static const bool doFXAA = 1;
-    joltDebugRender.projView = ctx.cam.proj_view();
+    const glm::mat4& projT = ctx.cam.proj_matrix();
+    const glm::mat4& viewT = ctx.cam.view_matrix();
+    const glm::mat4& projView = projT * viewT;
+    joltDebugRender.projView = projView;
+
     JPH::BodyManager::DrawSettings settings;
     settings.mDrawBoundingBox = true;
     settings.mDrawCenterOfMassTransform = true;
@@ -194,18 +198,18 @@ void rtron::main::render() {
         persp_cam.near = ctx.uniforms.cascade_depths[i];
         persp_cam.far = ctx.uniforms.cascade_depths[i + 1];
 
-        const glm::mat4 projView = persp_cam.proj_view();
         const glm::vec3 center = frustum_center(projView);
         const glm::vec3 lookTarget = center - light.normal;
         const glm::mat4 lightView = glm::lookAt(center, lookTarget, camera_up);
         const glm::mat4 lightProj = ortho_frustum_bound(projView, lightView);
+        const glm::mat4 lightProjView = lightProj * lightView;
 
-        calc_frustum_planes(lightProj * lightView, ctx.frustum_planes);
+        calc_frustum_planes(lightProjView, ctx.frustum_planes);
         glUniformMatrix4fv(ctx.uniform_view, 1, GL_FALSE, (float*)&lightView);
         glUniformMatrix4fv(ctx.uniform_proj, 1, GL_FALSE, (float*)&lightProj);
 
         glViewport(i * ctx.shadowmap_size, 0, ctx.shadowmap_size, ctx.shadowmap_size);
-        ctx.uniforms.lightxforms[i] = lightProj * lightView;
+        ctx.uniforms.lightxforms[i] = lightProjView;
 
         render_scene(true);
     }
@@ -261,6 +265,7 @@ void rtron::main::render() {
         glColorMask(1, 1, 1, 1);
         glDepthMask(0);
         glDepthFunc(GL_LEQUAL);
+        jolt.DrawBodies(settings, &joltDebugRender);
         ctx.set_shader(ctx.diffuse_shader);
         ctx.upload_camera_state();
 
@@ -268,13 +273,9 @@ void rtron::main::render() {
         glDepthMask(1);
     }
 
-    jolt.DrawBodies(settings, &joltDebugRender);
-    ctx.set_shader(ctx.diffuse_shader, true);
-
     // Draw portal contents
     if (!map.portals.empty()) {
         scope_timer timer("renderWorldPortalPass");
-        const glm::mat4 viewT = ctx.cam.view_matrix();
         glEnable(GL_STENCIL_TEST);
         glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
         for (const portaldef &portal: map.portals) {
