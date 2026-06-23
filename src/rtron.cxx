@@ -1,6 +1,7 @@
 #include "rtron.hxx"
 #include "util/scope_timer.hxx"
 #include "util/math.hxx"
+#include "util/util.hxx"
 #include "window_bootstrap.hxx"
 #include <glm/gtx/quaternion.hpp>
 
@@ -141,10 +142,54 @@ void rtron::main::update() {
     }
 }
 
+void rtron::main::culledDrawOrder(glm::mat4 projView) {
+    // Instance IDs sortable by depth
+    struct InstanceDepthEntry {
+        float depth;
+        u32 idx;
+        operator float() {
+            return depth; // Sort by depth
+        }
+        InstanceDepthEntry(float depth, u32 idx) : depth(depth), idx(idx) { }
+    };
+    std::vector<InstanceDepthEntry> depthEntries;
+
+    for (u32 i = 0; i < instances.size(); i++) {
+        rtron::mesh_instance& inst = instances[i];
+        bool canSkip = true;
+        glm::mat4 modelT = inst.xform;
+        const rtron::mesh& mesh = inst.mesh;
+
+        float avgDepth = 0;
+        for (const rtron::primitive& prim : mesh.primitives) {
+            const bool culled = !aabbFrustum(prim.aabb, ctx.frustum_planes);
+            if (!culled) {
+                canSkip = false;
+                break; // Give up on this instance, it can't be culled completely
+            }
+            const glm::vec4 pos = glm::vec4(prim.aabb.center(), 1.0f);
+            avgDepth += (projView * pos).z;
+        }
+
+        if (!canSkip) {
+            avgDepth /= mesh.primitives.size();
+            depthEntries.emplace_back(avgDepth, i);
+        }
+    }
+
+    std::sort(depthEntries.begin(), depthEntries.end());
+    drawOrder.clear();
+    for (const auto& entry : depthEntries) {
+        drawOrder.push_back(entry.idx);
+    }
+
+    printf("Culled draw order has %ld objects\n", drawOrder.size());
+}
+
 void rtron::main::render_scene(bool depthOnly) {
     glBindTextureUnit(2, ctx.shadowmap_depth.depth_tex);
-    for (rtron::mesh_instance& inst : instances) {
-        inst.render(ctx, depthOnly);
+    for (auto idx : drawOrder) {
+        instances[idx].render(ctx, depthOnly);
     }
     render_map(map, ctx.cam, ctx, depthOnly);
 }
@@ -208,6 +253,7 @@ void rtron::main::render() {
         const glm::mat4 lightProjView = lightProj * lightView;
 
         calc_frustum_planes(lightProjView, ctx.frustum_planes);
+        culledDrawOrder(lightProjView);
         glUniformMatrix4fv(ctx.uniform_view, 1, GL_FALSE, (float*)&lightView);
         glUniformMatrix4fv(ctx.uniform_proj, 1, GL_FALSE, (float*)&lightProj);
 
@@ -230,6 +276,8 @@ void rtron::main::render() {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     static const u8 MASK_ENTRANCE = 0xFF;
     static const u8 MASK_EXIT = 0x7F;
+
+    culledDrawOrder(projView);
 
     // Depth pre-pass
     {
