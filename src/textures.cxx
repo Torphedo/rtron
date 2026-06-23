@@ -316,7 +316,6 @@ rtron::TextureUploadInfo load_texture_physfs(const char* path, const char* mime_
     if (!out.data) {
         LOG_MSG(error, "Failed to load '%s'\n", path);
     }
-
-    free(buf);
+    out.bufRoot = buf;
     return out;
 }

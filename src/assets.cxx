@@ -382,7 +382,7 @@ bool load_mesh_from_gltf(const char* path, std::list<rtron::mesh>& out, std::vec
         rtron::TextureUploadInfo& tex = textures[i];
         if (tex.data) {
             ctx.add_texture(tex.id, tex.upload());
-            free(tex.data);
+            free(tex.bufRoot);
         }
     }
 

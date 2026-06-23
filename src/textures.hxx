@@ -13,6 +13,7 @@ namespace rtron {
         bool compressed;
         bool hasMips;
         u8* data;
+        void* bufRoot;
 
         gl_obj upload() const;
     };
